@@ -192,15 +192,6 @@
             color: var(--accent-secondary);
         }
 
-        .reset-link-box {
-            padding: 8px 10px;
-            border-radius: 8px;
-            background: rgba(0, 245, 212, 0.12);
-            border: 1px solid rgba(0, 245, 212, 0.35);
-            font-size: 0.78rem;
-            word-break: break-all;
-        }
-
         .profile-result-row {
             display: flex;
             align-items: center;
@@ -468,6 +459,11 @@
             cursor: pointer;
         }
 
+        .profile-result-card.is-locked-card {
+            background: rgba(255, 89, 94, 0.14);
+            border-color: var(--danger);
+        }
+
         .profile-result-meta,
         .profile-result-hint {
             font-size: 0.78rem;
@@ -478,6 +474,10 @@
         .profile-result-hint {
             color: var(--accent);
             font-weight: 600;
+        }
+
+        .profile-result-card.is-locked-card .profile-result-hint {
+            color: #ff9aa0;
         }
 
         .remote-ceiling-banner {
@@ -1152,12 +1152,11 @@
                 </div>
             </div>
             <div class="header-actions">
-                <label class="ceiling-wheel-slot" title="Ceiling Color Wheel">
+                <label class="ceiling-wheel-slot" title="Header Color Wheel">
                     <input type="color" id="ceilingColorPicker" class="ceiling-color-wheel" value="#0096c7" onchange="setCeilingColor(this.value)">
                 </label>
                 <div class="audio-wrapper">
                     <button type="button" id="audioToggleBtn" class="ice-btn secondary" onclick="toggleAudio()">Audio: Off</button>
-                    <button type="button" id="testToneBtn" class="ice-btn secondary" onclick="playTestTone()">Test Tone</button>
                     <input type="range" id="volumeSlider" class="audio-slider" min="0" max="1" step="0.05" value="0.65" oninput="updateVolume(this.value)">
                 </div>
                 <button type="button" id="visitorToggleBtn" class="ice-btn secondary" onclick="toggleVisitorMode()">Swimming</button>
@@ -1170,7 +1169,6 @@
             <span id="timePhaseLabel" class="phase-badge">Dawn Tide (Rising)</span>
             <span class="lunar-badge">Tide Synced</span>
             <span id="oceanZoneBadge" class="zone-badge">Sunlight Zone</span>
-            <span id="audioDebugLabel" class="phase-badge">Beach Audio: Off</span>
         </div>
 
         <div id="iceDrawer" class="ice-drawer hidden">
@@ -1187,9 +1185,9 @@
     <main class="container">
         <section id="swimmerSearchSection" class="card search-card hidden">
             <h2>Find a Swimmer</h2>
-            <p class="card-helper-text">Local session swimmer preview (click result card to preview sample board notes).</p>
+            <p class="card-helper-text">Locked accounts cannot have their board opened. Try beta_surfer or beta_surfer1.</p>
             <div class="breaker-row search-spacing">
-                <input type="text" id="profileSearchInput" class="sticky-input breaker-input" placeholder="Search swimmer (e.g. beta_surfer1)..." onkeydown="handleProfileSearchKey(event)">
+                <input type="text" id="profileSearchInput" class="sticky-input breaker-input" placeholder="Search swimmer (e.g. beta_surfer)..." onkeydown="handleProfileSearchKey(event)">
                 <button type="button" id="profileSearchBtn" class="action-btn primary inline-action-btn" onclick="runProfileSearch()">Search</button>
             </div>
             <div id="profileSearchStatus" class="search-status"></div>
@@ -1200,7 +1198,7 @@
                     <div>
                         <div><strong id="profileResultUsername"></strong> — <span id="profileResultSwimming"></span></div>
                         <div class="profile-result-meta">Start Date: <span id="profileResultStartDate"></span> • ID: <span id="profileResultId"></span></div>
-                        <div id="profileResultActionHint" class="profile-result-hint">Click to load preview board</div>
+                        <div id="profileResultActionHint" class="profile-result-hint"></div>
                     </div>
                 </div>
             </div>
@@ -1226,19 +1224,14 @@
             </div>
 
             <div class="auth-panel">
-                <div class="lyric-label">Local Screen Lock &amp; Reset Token</div>
+                <div class="lyric-label">Local Screen Lock</div>
                 <div class="auth-row">
                     <input type="password" id="newPasswordInput" class="sticky-input breaker-input" placeholder="Set or change password (min 4 chars)..." onkeydown="handleNewPasswordKey(event)">
                     <button type="button" class="action-btn primary inline-action-btn" onclick="saveAccountPassword()">Set Password</button>
                     <button type="button" class="action-btn secondary inline-action-btn" onclick="toggleAccountLock()">Lock Account</button>
                 </div>
-                <div class="auth-row">
-                    <input type="email" id="recoveryEmailInput" class="sticky-input breaker-input" placeholder="Recovery email for reset token..." onchange="updateRecoveryEmail(this.value)">
-                    <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Generate Reset Link</button>
-                </div>
                 <div id="accountSecurityBadge" class="auth-status">Password: Not Set | Screen: Unlocked</div>
                 <div id="authStatusText" class="auth-status">Ready.</div>
-                <div id="generatedResetLinkBox" class="reset-link-box hidden"></div>
             </div>
 
             <div class="calendar-nav-bar">
@@ -1274,15 +1267,15 @@
         </section>
 
         <section class="card">
-            <h2>Ocean Proverb <button type="button" class="proverb-btn" onclick="rotateProverb()">New Proverb</button></h2>
+            <h2>Words Of The Wise Sea <button type="button" class="proverb-btn" onclick="rotateProverb()">New Line</button></h2>
             <p id="proverbText" class="proverb-text">"Low tide isn't empty water—it's the sea pulling back its breath before the next push."</p>
         </section>
 
         <section class="card">
             <h2 id="boardSectionTitle">C0DA's BOARD</h2>
             <div id="remoteCeilingBanner" class="remote-ceiling-banner hidden">
-                <div><strong>vorTechS-WAVE PREVIEW BOARD:</strong> <span id="remoteCeilingTitle"></span></div>
-                <button type="button" id="exitRemoteCeilingBtn" class="ice-btn secondary" onclick="exitRemoteCeiling()">Back to My Ceiling</button>
+                <div><strong id="remoteCeilingTitle"></strong></div>
+                <button type="button" id="exitRemoteCeilingBtn" class="ice-btn secondary" onclick="exitRemoteCeiling()">Back to the HUB</button>
             </div>
 
             <div class="board-mode-bar">
@@ -1458,23 +1451,8 @@
             <input type="password" id="lockScreenPasswordInput" class="sticky-input" placeholder="Enter password..." onkeydown="handleLockScreenKey(event)">
             <div class="auth-row">
                 <button type="button" class="action-btn primary flex-one" onclick="unlockAccountWithPassword()">Unlock Account</button>
-                <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Generate Reset Link</button>
             </div>
             <div id="lockScreenStatus" class="auth-status"></div>
-            <div id="lockScreenResetBox" class="reset-link-box hidden"></div>
-        </div>
-    </div>
-
-    <div id="resetModalOverlay" class="note-modal-overlay hidden" onclick="closeResetModal(event)">
-        <div class="expanded-note-card" onclick="event.stopPropagation()">
-            <div class="expanded-header">
-                <span>Reset Password</span>
-                <button type="button" class="expanded-close-btn" onclick="closeResetModal()">✕</button>
-            </div>
-            <p class="card-subcopy" id="resetModalInfo">Enter a new password for your account.</p>
-            <input type="password" id="resetModalNewPassword" class="sticky-input" placeholder="New password (min 4 chars)..." onkeydown="handleResetModalKey(event)">
-            <button type="button" class="action-btn primary" onclick="completePasswordResetFromModal()">Set New Password &amp; Unlock</button>
-            <div id="resetModalStatus" class="auth-status"></div>
         </div>
     </div>
 
@@ -1605,14 +1583,13 @@
             }
         ];
 
+        const LOCKED_SWIMMER_NAMES = new Set(['beta_surfer', 'beta_surfer1']);
+
         const appState = {
             userName: 'C0DA',
-            recoveryEmail: '',
             passwordHash: null,
             passwordSalt: null,
             accountLocked: false,
-            resetTokenHash: null,
-            resetTokenExpiresAt: 0,
             startDate: new Date().toISOString().slice(0, 10),
             shells: 15,
             extraLives: 3,
@@ -1638,6 +1615,7 @@
         let pendingNoteImage = null;
         let isVisitorMode = false;
         let viewingPreviewSwimmer = null;
+        let searchedSwimmerCandidate = null;
         let audioEnabled = false;
         let audioVolume = 0.65;
         let audioCtx = null;
@@ -1650,12 +1628,15 @@
         let collageMixNonce = 0;
         let nextZIndex = 10;
         let activeDrag = null;
-        let activeResetToken = null;
         let authStatusMessage = 'Ready.';
-        let latestGeneratedResetLink = '';
+
+        function isSwimmerLocked(name) {
+            const clean = String(name || '').trim().toLowerCase();
+            return LOCKED_SWIMMER_NAMES.has(clean) || clean.includes('locked');
+        }
 
         function buildSwimmerPreviewNotes(swimmerName) {
-            const clean = String(swimmerName || 'beta_surfer1').trim() || 'beta_surfer1';
+            const clean = String(swimmerName || 'beta_surfer').trim() || 'beta_surfer';
             return [
                 {
                     id: `preview-${clean}-1`,
@@ -1667,7 +1648,7 @@
                     x: 14,
                     y: 14,
                     zIndex: 11,
-                    createdAt: 'Preview'
+                    createdAt: 'Board'
                 },
                 {
                     id: `preview-${clean}-2`,
@@ -1679,26 +1660,9 @@
                     x: 212,
                     y: 14,
                     zIndex: 12,
-                    createdAt: 'Preview'
-                },
-                {
-                    id: `preview-${clean}-3`,
-                    text: `Local preview board — no live multi-user database connected yet.`,
-                    author: clean,
-                    emoji: '🐚',
-                    color: '#70d6ff',
-                    image: null,
-                    x: 410,
-                    y: 14,
-                    zIndex: 13,
-                    createdAt: 'Preview'
+                    createdAt: 'Board'
                 }
             ];
-        }
-
-        function setAudioDebugText(msg) {
-            const el = document.getElementById('audioDebugLabel');
-            if (el) el.textContent = msg;
         }
 
         function isAccountLocked() {
@@ -1774,7 +1738,7 @@
             appState.passwordSalt = salt;
             appState.passwordHash = hash;
             if (input) input.value = '';
-            authStatusMessage = 'Password saved locally in browser storage. Click Lock Account to lock screen.';
+            authStatusMessage = 'Password saved locally. Click Lock Account to lock screen.';
             saveState();
         }
 
@@ -1839,111 +1803,6 @@
             }
         }
 
-        function updateRecoveryEmail(val) {
-            appState.recoveryEmail = String(val || '').trim();
-            saveState();
-        }
-
-        function buildResetLinkForToken(token) {
-            const base = `${window.location.origin && window.location.origin !== 'null' ? window.location.origin + window.location.pathname : window.location.href.split('#')[0]}`;
-            return `${base}#reset-token=${encodeURIComponent(token)}`;
-        }
-
-        async function sendPasswordResetLink() {
-            playSfx('chime');
-            const emailInput = document.getElementById('recoveryEmailInput');
-            const email = String((emailInput ? emailInput.value : appState.recoveryEmail) || '').trim();
-            if (!email || !email.includes('@')) {
-                authStatusMessage = 'Enter a valid email address first.';
-                renderSecurityUI();
-                return;
-            }
-            appState.recoveryEmail = email;
-
-            const rawToken = `rst_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-            appState.resetTokenHash = await deriveHash(rawToken, 'vortechs-reset');
-            appState.resetTokenExpiresAt = Date.now() + 15 * 60 * 1000;
-            activeResetToken = rawToken;
-            latestGeneratedResetLink = buildResetLinkForToken(rawToken);
-            authStatusMessage = `Reset URL generated for ${email} (no backend email sender in local HTML; open the #reset-token URL to reset).`;
-            saveState();
-        }
-
-        function openResetModalWithToken(token) {
-            activeResetToken = token;
-            const modal = document.getElementById('resetModalOverlay');
-            const info = document.getElementById('resetModalInfo');
-            const status = document.getElementById('resetModalStatus');
-            const pwdInput = document.getElementById('resetModalNewPassword');
-            if (info) info.textContent = `Set a new password for ${appState.userName || 'C0DA'}.`;
-            if (status) status.textContent = '';
-            if (pwdInput) pwdInput.value = '';
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function closeResetModal(event) {
-            if (event && event.target !== document.getElementById('resetModalOverlay')) return;
-            document.getElementById('resetModalOverlay')?.classList.add('hidden');
-        }
-
-        async function completePasswordResetFromModal() {
-            const pwdInput = document.getElementById('resetModalNewPassword');
-            const statusEl = document.getElementById('resetModalStatus');
-            const newPwd = String(pwdInput?.value || '');
-            if (newPwd.length < 4) {
-                if (statusEl) statusEl.textContent = 'Enter at least 4 characters.';
-                return;
-            }
-            if (!appState.resetTokenHash || Date.now() > (appState.resetTokenExpiresAt || 0)) {
-                if (statusEl) statusEl.textContent = 'Reset token expired or missing. Generate a new reset link.';
-                return;
-            }
-            const tokenHash = await deriveHash(activeResetToken || '', 'vortechs-reset');
-            if (tokenHash !== appState.resetTokenHash) {
-                if (statusEl) statusEl.textContent = 'Invalid reset token.';
-                return;
-            }
-
-            const salt = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-            appState.passwordSalt = salt;
-            appState.passwordHash = await deriveHash(newPwd, salt);
-            appState.accountLocked = false;
-            appState.resetTokenHash = null;
-            appState.resetTokenExpiresAt = 0;
-            activeResetToken = null;
-            latestGeneratedResetLink = '';
-            authStatusMessage = 'Password updated and screen unlocked.';
-            closeResetModal();
-            saveState();
-        }
-
-        function handleResetModalKey(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                completePasswordResetFromModal();
-            }
-        }
-
-        function checkUrlResetToken() {
-            const hash = String(window.location.hash || '');
-            const match = hash.match(/reset-token=([^&]+)/);
-            if (match && match[1]) {
-                openResetModalWithToken(decodeURIComponent(match[1]));
-            }
-        }
-
-        function renderResetBox(elId) {
-            const box = document.getElementById(elId);
-            if (!box) return;
-            if (!latestGeneratedResetLink) {
-                box.classList.add('hidden');
-                box.innerHTML = '';
-                return;
-            }
-            box.classList.remove('hidden');
-            box.innerHTML = `<div><strong>Generated Reset URL:</strong> ${escapeHtml(latestGeneratedResetLink)}</div>`;
-        }
-
         function renderSecurityUI() {
             const hasPwd = Boolean(appState.passwordHash);
             const locked = isAccountLocked();
@@ -1965,11 +1824,6 @@
                 statusEl.textContent = authStatusMessage;
             }
 
-            const emailInput = document.getElementById('recoveryEmailInput');
-            if (emailInput && document.activeElement !== emailInput) {
-                emailInput.value = appState.recoveryEmail || '';
-            }
-
             const lockScreen = document.getElementById('accountLockScreen');
             if (lockScreen) {
                 lockScreen.classList.toggle('hidden', !locked);
@@ -1979,9 +1833,6 @@
             if (lockStatus && locked) {
                 lockStatus.textContent = authStatusMessage;
             }
-
-            renderResetBox('generatedResetLinkBox');
-            renderResetBox('lockScreenResetBox');
         }
 
         function getCurrentTidePhase(now = new Date()) {
@@ -2047,10 +1898,8 @@
                 el.muted = false;
                 el.volume = Math.max(0, Math.min(1, audioVolume));
                 await el.play();
-                setAudioDebugText(`Beach Audio: On (HTML5 WAV, vol ${Math.round(audioVolume * 100)}%)`);
                 return true;
-            } catch (err) {
-                setAudioDebugText(`Beach Audio Blocked: ${err.message || err}`);
+            } catch (_) {
                 return false;
             }
         }
@@ -2089,7 +1938,6 @@
                 stopFallbackWaveElement();
                 if (oceanNodes) {
                     oceanNodes.masterWaveGain.gain.setTargetAtTime(computeWaveGainValue(), ctx.currentTime, 0.05);
-                    setAudioDebugText(`Beach Audio: On (${ctx.state}, vol ${Math.round(audioVolume * 100)}%)`);
                     return;
                 }
                 try {
@@ -2133,7 +1981,6 @@
                     lfo.start();
 
                     oceanNodes = { noiseSource, lfo, masterWaveGain };
-                    setAudioDebugText(`Beach Audio: On (${ctx.state}, vol ${Math.round(audioVolume * 100)}%)`);
                     return;
                 } catch (_) {}
             }
@@ -2153,28 +2000,6 @@
                 } catch (_) {}
                 oceanNodes = null;
             }
-            setAudioDebugText('Beach Audio: Off');
-        }
-
-        async function playTestTone() {
-            const ctx = await ensureAudioContext();
-            if (ctx && ctx.state === 'running') {
-                try {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-                    gain.gain.setValueAtTime(Math.max(0.15, Math.min(0.55, audioVolume * 0.5)), ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.36);
-                    setAudioDebugText(`Test Tone Fired (${ctx.state})`);
-                    return;
-                } catch (_) {}
-            }
-            await startFallbackWaveElement();
         }
 
         function playSfx(type) {
@@ -2188,7 +2013,7 @@
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start();
-                osc.stop(ctx.currentTime + 0.08);
+                osc.stop(audioCtx.currentTime + 0.08);
             } catch (_) {}
         }
 
@@ -3094,17 +2919,34 @@
         function runProfileSearch() {
             if (isAccountLocked()) return;
             const rawInput = (document.getElementById('profileSearchInput')?.value || '').trim();
-            const query = (rawInput || 'beta_surfer1').toLowerCase();
+            const query = (rawInput || 'beta_surfer').toLowerCase();
+            const locked = isSwimmerLocked(query);
             const status = document.getElementById('profileSearchStatus');
             const card = document.getElementById('profileResultCard');
+
+            searchedSwimmerCandidate = {
+                name: query,
+                locked
+            };
+
             document.getElementById('profileResultUsername').textContent = query;
-            document.getElementById('profileResultSwimming').textContent = 'Preview Swimmer';
+            document.getElementById('profileResultSwimming').textContent = locked ? 'Account Locked' : 'Swimmer';
             document.getElementById('profileResultStartDate').textContent = appState.startDate;
-            document.getElementById('profileResultId').textContent = 'PREVIEW-BOARD';
-            document.getElementById('profileResultActionHint').textContent = `Click to load ${query}'s preview board`;
+            document.getElementById('profileResultId').textContent = locked ? 'LOCKED' : 'LOCAL-SWIMMER';
+            document.getElementById('profileResultActionHint').textContent = locked
+                ? `Account locked — board cannot be viewed`
+                : `Click to view ${query}'s BOARD`;
+
+            if (card) {
+                card.classList.toggle('is-locked-card', locked);
+                card.classList.remove('hidden');
+            }
             applyAvatarSlot('searchResultAvatarImg', 'searchResultAvatarFallback', null);
-            if (status) status.textContent = `Showing preview card for "${query}". Click it to open preview board notes.`;
-            if (card) card.classList.remove('hidden');
+            if (status) {
+                status.textContent = locked
+                    ? `${query} is locked — you cannot view their board.`
+                    : `Found ${query}. Click the card to open ${query}'s BOARD.`;
+            }
         }
 
         function handleProfileSearchKey(e) {
@@ -3113,15 +2955,32 @@
 
         function openSearchedProfileCeiling() {
             if (isAccountLocked()) return;
+            const candidateName = (
+                searchedSwimmerCandidate?.name ||
+                document.getElementById('profileResultUsername')?.textContent ||
+                'beta_surfer'
+            ).trim() || 'beta_surfer';
+            const locked = isSwimmerLocked(candidateName);
+            const status = document.getElementById('profileSearchStatus');
+
+            if (locked) {
+                viewingPreviewSwimmer = null;
+                document.getElementById('remoteCeilingBanner')?.classList.add('hidden');
+                if (status) {
+                    status.textContent = `${candidateName}'s account is locked — board access blocked.`;
+                }
+                renderUI();
+                return;
+            }
+
             playSfx('chime');
-            const name = (document.getElementById('profileResultUsername')?.textContent || 'beta_surfer1').trim() || 'beta_surfer1';
             viewingPreviewSwimmer = {
-                name,
-                notes: buildSwimmerPreviewNotes(name)
+                name: candidateName,
+                notes: buildSwimmerPreviewNotes(candidateName)
             };
             const banner = document.getElementById('remoteCeilingBanner');
             const title = document.getElementById('remoteCeilingTitle');
-            if (title) title.textContent = `${name}'s Preview Board (Sample Notes)`;
+            if (title) title.textContent = `Viewing ${candidateName}'s BOARD`;
             if (banner) banner.classList.remove('hidden');
             renderUI();
             document.getElementById('boardSectionTitle')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -3152,12 +3011,12 @@
             delete appState.profiles;
             delete appState.lyrics;
             delete appState.resetWebhookUrl;
-            if (typeof appState.recoveryEmail !== 'string') appState.recoveryEmail = '';
+            delete appState.recoveryEmail;
+            delete appState.resetTokenHash;
+            delete appState.resetTokenExpiresAt;
             if (typeof appState.passwordHash !== 'string' || !appState.passwordHash) appState.passwordHash = null;
             if (typeof appState.passwordSalt !== 'string' || !appState.passwordSalt) appState.passwordSalt = null;
             appState.accountLocked = Boolean(appState.passwordHash && appState.accountLocked);
-            if (typeof appState.resetTokenHash !== 'string' || !appState.resetTokenHash) appState.resetTokenHash = null;
-            appState.resetTokenExpiresAt = Number(appState.resetTokenExpiresAt) || 0;
             if (!appState.profilePicture) appState.profilePicture = null;
             if (!appState.userCeilingColors || typeof appState.userCeilingColors !== 'object') {
                 appState.userCeilingColors = {};
@@ -3391,7 +3250,6 @@
             if (e.key === 'Escape') {
                 closeNoteModal();
                 closeProfilePicModal();
-                closeResetModal();
             }
         });
 
@@ -3399,7 +3257,6 @@
             loadState();
             renderUI();
             updateClocks();
-            checkUrlResetToken();
             setInterval(updateClocks, 1000);
         });
     </script>
