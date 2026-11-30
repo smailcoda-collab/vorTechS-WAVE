@@ -1646,9 +1646,18 @@
             return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
         }
 
+        function resolveProfileKey(rawKey) {
+            const cleaned = String(rawKey || appState.userName || 'C0DA').trim() || 'C0DA';
+            const registry = getProfileRegistry();
+            if (registry[cleaned]) return cleaned;
+            const lowerMatch = Object.keys(registry).find((k) => k.toLowerCase() === cleaned.toLowerCase());
+            return lowerMatch || cleaned;
+        }
+
         function updateProfileEmail(val) {
             playSfx('click');
-            const profileKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const profileKey = resolveProfileKey(inputKey);
             const cleanEmail = String(val || '').trim();
             const registry = getProfileRegistry();
             registry[profileKey] = {
@@ -1679,7 +1688,8 @@
 
         async function sendPasswordResetEmail() {
             playSfx('chime');
-            const profileKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const profileKey = resolveProfileKey(inputKey);
             const emailInput = document.getElementById('profileEmailInput');
             const resetStatus = document.getElementById('emailResetStatus');
             const existing = getActiveProfileRecord(profileKey);
@@ -1741,10 +1751,9 @@
             } catch (_) {}
 
             if (resetStatus) {
-                const deliveryNote = webhookSent
-                    ? `Sent via webhook to ${targetEmail}.`
-                    : `No mail server is attached to file:// HTML, so use Reset Code: ${code} (valid 15 min) for ${targetEmail}.`;
-                resetStatus.textContent = deliveryNote;
+                resetStatus.textContent = webhookSent
+                    ? `Reset email sent to ${targetEmail} (Code: ${code}, valid 15 min).`
+                    : `Browser file:// cannot send SMTP mail directly; use Reset Code: ${code} (valid 15 min) for ${targetEmail}.`;
                 resetStatus.style.color = 'var(--accent)';
             }
         }
@@ -1833,7 +1842,7 @@
         }
 
         function getActiveProfileRecord(key = appState.userName) {
-            const k = (key || 'C0DA').trim() || 'C0DA';
+            const k = resolveProfileKey(key);
             return getProfileRegistry()[k] || null;
         }
 
@@ -1847,18 +1856,19 @@
         function handleProfilePasswordInput(val) {
             const statusEl = document.getElementById('profilePasswordStatus');
             if (!statusEl) return;
-            const profileKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const profileKey = resolveProfileKey(inputKey);
             const existing = getActiveProfileRecord(profileKey);
 
             if (appState.profileLocked && existing?.passwordHash) {
-                statusEl.textContent = `Profile "${profileKey}" is locked. Enter your password and click Unlock Profile.`;
+                statusEl.textContent = `Profile "${profileKey}" is locked. Enter your password and click Unlock Profile, or enter a 6-digit email reset code below to reset.`;
                 statusEl.style.color = '#ffd166';
                 return;
             }
 
             if (!val) {
                 statusEl.textContent = existing?.passwordHash
-                    ? `Password set for "${profileKey}". Enter current password or a verified email reset code to change it.`
+                    ? `Password set for "${profileKey}". Enter current password or a verified 6-digit email reset code to change it.`
                     : PASSWORD_RULES_TEXT;
                 statusEl.style.color = existing?.passwordHash ? 'var(--accent)' : 'var(--text-muted)';
                 return;
@@ -1871,7 +1881,8 @@
 
         async function toggleProfileLock() {
             playSfx('click');
-            const profileKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const profileKey = resolveProfileKey(inputKey);
             const existing = getActiveProfileRecord(profileKey);
             const statusEl = document.getElementById('profilePasswordStatus');
             const pwdInput = document.getElementById('profilePasswordInput');
@@ -1895,7 +1906,7 @@
             const ok = await verifyProfilePassword(existing, candidate);
             if (!ok) {
                 if (statusEl) {
-                    statusEl.textContent = 'Incorrect password. Profile remains locked.';
+                    statusEl.textContent = `Incorrect password for "${profileKey}". Use "Send Reset Code to Email" below to reset.`;
                     statusEl.style.color = '#ff595e';
                 }
                 return;
@@ -1912,7 +1923,8 @@
 
         async function saveProfilePassword() {
             playSfx('click');
-            const profileKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
+            const profileKey = resolveProfileKey(inputKey);
             const existing = getActiveProfileRecord(profileKey);
             const emailVal = ((document.getElementById('profileEmailInput')?.value || existing?.email || '').trim());
             const currentPwdInput = document.getElementById('currentPasswordInput');
@@ -1931,7 +1943,7 @@
                 if (!verifiedByCurrentPwd) {
                     if (!enteredCode || !existing.resetCode || enteredCode !== existing.resetCode || Date.now() > (existing.resetExpiresAt || 0)) {
                         if (statusEl) {
-                            statusEl.textContent = 'Enter your current password, or request and enter a valid 6-digit email reset code first.';
+                            statusEl.textContent = `Incorrect or missing password for "${profileKey}". Click "Send Reset Code to Email" and enter the 6-digit code to reset.`;
                             statusEl.style.color = '#ff595e';
                         }
                         return;
@@ -2863,7 +2875,7 @@
                 aquarium: 'lockerAquariumView',
                 locker: 'lockerBoxView',
                 trophies: 'lockerTrophiesView',
-                boredbreakers: 'lockerBoredbreakersView'
+                boredbreakers: 'lockerBoredBreakersView'
             };
             Object.entries(views).forEach(([key, id]) => {
                 document.getElementById(id)?.classList.toggle('hidden', key !== tab);
@@ -3082,7 +3094,8 @@
 
         function updateUserName(val) {
             playSfx('click');
-            appState.userName = (val || '').trim() || 'C0DA';
+            const trimmed = (val || '').trim() || 'C0DA';
+            appState.userName = resolveProfileKey(trimmed);
             saveState();
         }
 
@@ -3152,11 +3165,11 @@
             }
             if (pwdStatus && pwdInput && !pwdInput.value) {
                 if (appState.profileLocked && hasSavedPwd) {
-                    pwdStatus.textContent = `Profile "${activeKey}" is locked. Enter password and click Unlock Profile.`;
+                    pwdStatus.textContent = `Profile "${activeKey}" is locked. Enter password and click Unlock Profile, or enter a 6-digit email reset code below to reset.`;
                     pwdStatus.style.color = '#ffd166';
                 } else {
                     pwdStatus.textContent = hasSavedPwd
-                        ? `Password set for "${activeKey}". Enter current password or a verified email reset code to change it.`
+                        ? `Password set for "${activeKey}". Enter current password or a verified 6-digit email reset code to change it.`
                         : PASSWORD_RULES_TEXT;
                     pwdStatus.style.color = hasSavedPwd ? 'var(--accent)' : 'var(--text-muted)';
                 }
@@ -3276,4 +3289,3 @@
         });
     </script>
 </body>
-</html>
