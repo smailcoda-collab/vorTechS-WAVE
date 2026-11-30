@@ -586,7 +586,7 @@
             position: relative;
             width: 100%;
             max-width: 100%;
-            min-height: 340px;
+            min-height: 380px;
             margin-top: 12px;
             background: linear-gradient(180deg, #0077b6, #023e8a);
             border-radius: 10px;
@@ -600,7 +600,7 @@
         .sticky-note,
         #stickyBoard .sticky-note {
             position: absolute;
-            width: 185px;
+            width: 175px;
             max-width: calc(100% - 24px);
             min-width: 120px;
             min-height: 104px;
@@ -617,12 +617,13 @@
             overflow-wrap: break-word;
             overflow: hidden;
             color: #0b132b;
-            transition: box-shadow 0.15s ease;
+            transition: left 0.28s ease, top 0.28s ease, box-shadow 0.15s ease;
             transform-origin: center center;
         }
 
         .sticky-note.is-dragging,
         #stickyBoard .sticky-note.is-dragging {
+            transition: box-shadow 0.15s ease;
             cursor: grabbing;
             box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
         }
@@ -1551,13 +1552,13 @@
         ];
 
         const COLLAGE_PATTERNS = [
-            { key: 'grid', label: 'Grid', stride: 2, offset: 1 },
-            { key: 'wave', label: 'Wave', stride: 3, offset: 2 },
-            { key: 'masonry', label: 'Masonry', stride: 5, offset: 1 },
-            { key: 'offset', label: 'Offset', stride: 4, offset: 3 },
-            { key: 'split', label: 'Split', stride: 6, offset: 2 },
-            { key: 'cascade', label: 'Cascade', stride: 7, offset: 4 },
-            { key: 'mosaic', label: 'Mosaic', stride: 3, offset: 5 }
+            { key: 'half-split', label: 'Half & Half' },
+            { key: 'top-bottom', label: 'Top & Bottom' },
+            { key: 'four-corners', label: '4 Corners' },
+            { key: 'diagonal', label: 'Diagonal' },
+            { key: 'twin-cols', label: 'Twin Lanes' },
+            { key: 'outer-rim', label: 'Outer Rim' },
+            { key: 'zigzag', label: 'Zig-Zag' }
         ];
 
         const TIDE_BLUE_PHASES = [
@@ -1625,7 +1626,6 @@
         let breathRunning = false;
         let simonSeq = [];
         let simonUserIdx = 0;
-        let collageMixNonce = 0;
         let nextZIndex = 10;
         let activeDrag = null;
         let authStatusMessage = 'Ready.';
@@ -1657,7 +1657,7 @@
                     emoji: '🌊',
                     color: '#06d6a0',
                     image: null,
-                    x: 212,
+                    x: 240,
                     y: 14,
                     zIndex: 12,
                     createdAt: 'Board'
@@ -2342,23 +2342,98 @@
             reader.readAsDataURL(file);
         }
 
-        function computeDefaultNotePosition(index) {
+        function getBoardMetrics() {
             const boardEl = document.getElementById('stickyBoard');
-            const boardWidth = boardEl ? Math.max(240, boardEl.clientWidth - 28) : 560;
-            const colWidth = 198;
-            const rowHeight = 124;
-            const cols = Math.max(1, Math.floor(boardWidth / colWidth));
-            const col = index % cols;
-            const row = Math.floor(index / cols);
+            const boardW = Math.max(300, (boardEl?.clientWidth || 620) - 28);
+            const noteW = 175;
+            const noteH = 114;
+            const minX = 14;
+            const maxX = Math.max(minX, boardW - noteW + 14);
+            return { boardW, noteW, noteH, minX, maxX };
+        }
+
+        function computeCollagePosition(index, totalCount, patternIndex) {
+            const { noteW, noteH, minX, maxX } = getBoardMetrics();
+            const spanX = Math.max(40, maxX - minX);
+            const leftColX = minX;
+            const rightColX = Math.max(leftColX + 40, minX + Math.floor(spanX * 0.62));
+            const midX = minX + Math.floor(spanX * 0.31);
+            const count = Math.max(1, totalCount);
+            const pIdx = ((Number(patternIndex) || 0) % COLLAGE_PATTERNS.length + COLLAGE_PATTERNS.length) % COLLAGE_PATTERNS.length;
+            const patternKey = COLLAGE_PATTERNS[pIdx].key;
+
+            if (patternKey === 'half-split') {
+                const isRight = index % 2 === 1;
+                const sideIdx = Math.floor(index / 2);
+                const x = isRight ? rightColX : leftColX;
+                const y = 16 + sideIdx * (noteH + 22);
+                return { x, y };
+            }
+
+            if (patternKey === 'top-bottom') {
+                const half = Math.max(1, Math.ceil(count / 2));
+                const isBottom = index >= half;
+                const localIdx = isBottom ? index - half : index;
+                const cols = 2;
+                const col = localIdx % cols;
+                const row = Math.floor(localIdx / cols);
+                const topBaseY = 16;
+                const bottomBaseY = 230;
+                const x = col === 0 ? leftColX : rightColX;
+                const y = (isBottom ? bottomBaseY : topBaseY) + row * (noteH + 18);
+                return { x, y };
+            }
+
+            if (patternKey === 'four-corners') {
+                const cornerIdx = index % 4;
+                const roundIdx = Math.floor(index / 4);
+                const stepY = roundIdx * (noteH + 20);
+                if (cornerIdx === 0) return { x: leftColX, y: 16 + stepY };
+                if (cornerIdx === 1) return { x: rightColX, y: 16 + stepY };
+                if (cornerIdx === 2) return { x: leftColX, y: 220 + stepY };
+                return { x: rightColX, y: 220 + stepY };
+            }
+
+            if (patternKey === 'diagonal') {
+                const ratio = count > 1 ? index / (count - 1) : 0.5;
+                const x = Math.round(leftColX + ratio * spanX);
+                const y = 16 + index * (noteH + 16);
+                return { x, y };
+            }
+
+            if (patternKey === 'twin-cols') {
+                const col = index % 2;
+                const row = Math.floor(index / 2);
+                return {
+                    x: col === 0 ? leftColX + 8 : rightColX - 8,
+                    y: 20 + row * (noteH + 24)
+                };
+            }
+
+            if (patternKey === 'outer-rim') {
+                const slot = index % 4;
+                const tier = Math.floor(index / 4);
+                if (slot === 0) return { x: midX, y: 14 + tier * 24 };
+                if (slot === 1) return { x: rightColX, y: 110 + tier * (noteH + 20) };
+                if (slot === 2) return { x: midX, y: 270 + tier * 24 };
+                return { x: leftColX, y: 110 + tier * (noteH + 20) };
+            }
+
+            // zigzag
+            const zigOffsets = [leftColX, rightColX, midX, rightColX, leftColX];
             return {
-                x: 14 + col * colWidth,
-                y: 14 + row * rowHeight
+                x: zigOffsets[index % zigOffsets.length],
+                y: 16 + index * (noteH + 18)
             };
+        }
+
+        function computeDefaultNotePosition(index, totalCount = appState.notes.length) {
+            return computeCollagePosition(index, totalCount, appState.collagePatternIndex);
         }
 
         function clampNoteCoords(noteEl, boardEl, rawX, rawY) {
             const pad = 10;
-            const maxX = Math.max(pad, boardEl.clientWidth - (noteEl.offsetWidth || 185) - pad);
+            const maxX = Math.max(pad, boardEl.clientWidth - (noteEl.offsetWidth || 175) - pad);
             const maxY = Math.max(pad, boardEl.clientHeight - (noteEl.offsetHeight || 104) - pad);
             return {
                 x: Math.round(Math.min(maxX, Math.max(pad, rawX))),
@@ -2369,12 +2444,12 @@
         function ensureBoardHeightForNotes(notesList = appState.notes) {
             const boardEl = document.getElementById('stickyBoard');
             if (!boardEl) return;
-            let maxBottom = 320;
+            let maxBottom = 380;
             notesList.forEach((n, idx) => {
                 const pos = (typeof n.x === 'number' && typeof n.y === 'number')
                     ? { x: n.x, y: n.y }
-                    : computeDefaultNotePosition(idx);
-                maxBottom = Math.max(maxBottom, pos.y + 150);
+                    : computeDefaultNotePosition(idx, notesList.length);
+                maxBottom = Math.max(maxBottom, pos.y + 165);
             });
             boardEl.style.minHeight = `${maxBottom}px`;
         }
@@ -2476,20 +2551,25 @@
             const text = (input?.value || '').trim();
             if (!text && !pendingNoteImage) return;
 
-            const spawnPos = computeDefaultNotePosition(0);
-            nextZIndex += 1;
-
-            appState.notes.unshift({
-                id: Date.now(),
-                text,
-                author: (authorInput?.value || '').trim() || appState.userName || 'C0DA',
-                emoji: emojiSelect?.value || '🌟',
-                color: colorSelect?.value || '#ffd166',
-                image: pendingNoteImage,
-                x: spawnPos.x,
-                y: spawnPos.y,
-                zIndex: nextZIndex,
-                createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            const nextList = [
+                {
+                    id: Date.now(),
+                    text,
+                    author: (authorInput?.value || '').trim() || appState.userName || 'C0DA',
+                    emoji: emojiSelect?.value || '🌟',
+                    color: colorSelect?.value || '#ffd166',
+                    image: pendingNoteImage,
+                    x: 14,
+                    y: 14,
+                    zIndex: nextZIndex + 1,
+                    createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                },
+                ...appState.notes
+            ];
+            nextZIndex += nextList.length + 1;
+            appState.notes = nextList.map((n, idx) => {
+                const pos = computeCollagePosition(idx, nextList.length, appState.collagePatternIndex);
+                return { ...n, x: pos.x, y: pos.y, zIndex: 10 + idx };
             });
 
             if (input) input.value = '';
@@ -2553,65 +2633,28 @@
             }
         }
 
-        function applyCollagePatternClass(boardEl) {
+        function applyCollagePatternLabel(boardEl) {
             if (!boardEl) return;
-            COLLAGE_PATTERNS.forEach((p) => boardEl.classList.remove(`collage-pattern-${p.key}`));
             const idx = ((Number(appState.collagePatternIndex) || 0) % COLLAGE_PATTERNS.length + COLLAGE_PATTERNS.length) % COLLAGE_PATTERNS.length;
-            boardEl.classList.add(`collage-pattern-${COLLAGE_PATTERNS[idx].key}`);
+            boardEl.dataset.collageMode = COLLAGE_PATTERNS[idx].key;
             const collageBtn = document.getElementById('collageBtn');
             if (collageBtn) {
-                collageBtn.textContent = `Collage: ${COLLAGE_PATTERNS[idx].label}`;
+                collageBtn.textContent = `Collage (${idx + 1}/7): ${COLLAGE_PATTERNS[idx].label}`;
             }
         }
 
-        function reassignPositionsForNotes(notes) {
-            notes.forEach((n, idx) => {
-                const pos = computeDefaultNotePosition(idx);
-                n.x = pos.x;
-                n.y = pos.y;
-                n.zIndex = 10 + idx;
+        function applyCollageLayoutToNotes(notes, patternIdx) {
+            if (!Array.isArray(notes) || !notes.length) return [];
+            const total = notes.length;
+            return notes.map((note, idx) => {
+                const pos = computeCollagePosition(idx, total, patternIdx);
+                return {
+                    ...note,
+                    x: pos.x,
+                    y: pos.y,
+                    zIndex: 10 + ((idx * 3 + patternIdx) % Math.max(1, total))
+                };
             });
-        }
-
-        function mixCardsRandomlyForPattern(notes, patternIdx, nonce) {
-            if (!Array.isArray(notes) || notes.length <= 1) return notes.slice();
-            const pattern = COLLAGE_PATTERNS[patternIdx % COLLAGE_PATTERNS.length] || COLLAGE_PATTERNS[0];
-            const prevOrderKey = notes.map((n) => String(n.id)).join(',');
-            const pool = notes.slice();
-
-            let seed = ((patternIdx + 1) * 2654435761 + (nonce + 1) * 2246822519 + pool.length * 3266489917) >>> 0;
-            const nextRand = () => {
-                seed = (seed * 1664525 + 1013904223) >>> 0;
-                return seed / 4294967296;
-            };
-
-            for (let i = pool.length - 1; i > 0; i -= 1) {
-                const j = Math.floor(nextRand() * (i + 1));
-                const tmp = pool[i];
-                pool[i] = pool[j];
-                pool[j] = tmp;
-            }
-
-            const coprimeStep = ((pattern.stride * 2 + nonce * 3) % (pool.length - 1)) + 1;
-            const bigJump = ((pattern.offset * 3 + nonce * 5 + Math.floor(nextRand() * pool.length)) % pool.length);
-            const arranged = [];
-            const used = new Set();
-
-            for (let k = 0; k < pool.length; k += 1) {
-                let idx = (bigJump + k * coprimeStep) % pool.length;
-                while (used.has(idx)) {
-                    idx = (idx + 1) % pool.length;
-                }
-                used.add(idx);
-                arranged.push(pool[idx]);
-            }
-
-            if (arranged.map((n) => String(n.id)).join(',') === prevOrderKey) {
-                arranged.push(arranged.shift());
-            }
-
-            reassignPositionsForNotes(arranged);
-            return arranged;
         }
 
         function setCollageBoardMode() {
@@ -2620,28 +2663,20 @@
             const current = Number(appState.collagePatternIndex) || 0;
             const nextIdx = (current + 1) % COLLAGE_PATTERNS.length;
             appState.collagePatternIndex = nextIdx;
-            collageMixNonce += 1;
 
             document.getElementById('collageBtn')?.classList.add('is-active');
             document.getElementById('shuffleBtn')?.classList.remove('is-active');
 
-            if (Array.isArray(appState.notes) && appState.notes.length > 1) {
-                appState.notes = mixCardsRandomlyForPattern(appState.notes, nextIdx, collageMixNonce);
+            if (viewingPreviewSwimmer) {
+                viewingPreviewSwimmer.notes = applyCollageLayoutToNotes(viewingPreviewSwimmer.notes, nextIdx);
+                renderUI();
+                return;
+            }
+
+            if (Array.isArray(appState.notes) && appState.notes.length > 0) {
+                appState.notes = applyCollageLayoutToNotes(appState.notes, nextIdx);
             }
             saveState();
-        }
-
-        function getOrganizedShuffleOrder(notes, cycleNum) {
-            if (!Array.isArray(notes) || notes.length <= 1) return notes.slice();
-            const step = ((Number(cycleNum) || 1) % Math.max(1, notes.length - 1)) + 1;
-            const indexed = notes.map((note, idx) => ({
-                note,
-                rank: (idx * step + notes.length) % notes.length
-            }));
-            indexed.sort((a, b) => a.rank - b.rank || String(a.note.id).localeCompare(String(b.note.id)));
-            const ordered = indexed.map((item) => item.note);
-            reassignPositionsForNotes(ordered);
-            return ordered;
         }
 
         function setShuffleBoardMode() {
@@ -2650,7 +2685,15 @@
             document.getElementById('shuffleBtn')?.classList.add('is-active');
             document.getElementById('collageBtn')?.classList.remove('is-active');
             appState.shuffleCycle = (Number(appState.shuffleCycle) || 0) + 1;
-            appState.notes = getOrganizedShuffleOrder(appState.notes, appState.shuffleCycle);
+            const list = appState.notes.slice();
+            if (list.length > 1) {
+                const step = (appState.shuffleCycle % (list.length - 1)) + 1;
+                const rotated = list.map((_, i) => list[(i * step) % list.length]);
+                appState.notes = rotated.map((n, idx) => {
+                    const pos = computeCollagePosition(idx, rotated.length, appState.collagePatternIndex);
+                    return { ...n, x: pos.x, y: pos.y, zIndex: 10 + idx };
+                });
+            }
             saveState();
         }
 
@@ -3032,7 +3075,7 @@
                 appState.notes = appState.notes
                     .filter((n) => n && typeof n === 'object')
                     .map((n, idx) => {
-                        const fallbackPos = computeDefaultNotePosition(idx);
+                        const fallbackPos = computeDefaultNotePosition(idx, appState.notes.length);
                         const z = Number(n.zIndex) || (10 + idx);
                         if (z > nextZIndex) nextZIndex = z;
                         return {
@@ -3164,7 +3207,7 @@
             const filterText = (document.getElementById('stickySearchInput')?.value || '').trim().toLowerCase();
             const boardEl = document.getElementById('stickyBoard');
             if (boardEl) {
-                applyCollagePatternClass(boardEl);
+                applyCollagePatternLabel(boardEl);
                 ensureBoardHeightForNotes(sourceNotes);
                 const filtered = sourceNotes.filter(
                     (n) => !filterText || (n.text || '').toLowerCase().includes(filterText) || (n.author || '').toLowerCase().includes(filterText)
@@ -3174,7 +3217,7 @@
                     ? filtered.map((n, idx) => {
                         const pos = (typeof n.x === 'number' && typeof n.y === 'number')
                             ? { x: n.x, y: n.y }
-                            : computeDefaultNotePosition(idx);
+                            : computeDefaultNotePosition(idx, filtered.length);
                         const zOrder = Number(n.zIndex) || (10 + idx);
                         return `
                         <div class="sticky-note" style="background:${n.color || '#ffd166'}; left:${pos.x}px; top:${pos.y}px; z-index:${zOrder};" onpointerdown="onNotePointerDown(event, '${n.id}')">
