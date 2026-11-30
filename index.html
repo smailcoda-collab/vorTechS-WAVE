@@ -32,6 +32,13 @@
             overflow-x: hidden;
         }
 
+        body.is-profile-locked main.container > section:not(#profileLockSection) {
+            filter: blur(5px);
+            opacity: 0.35;
+            pointer-events: none;
+            user-select: none;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -186,6 +193,11 @@
             gap: 8px;
         }
 
+        .lock-gate-card {
+            border: 2px solid var(--accent);
+            background: rgba(11, 19, 43, 0.94);
+        }
+
         .auth-row {
             display: flex;
             gap: 8px;
@@ -273,6 +285,11 @@
 
         .ice-btn.secondary {
             background: rgba(255, 255, 255, 0.2);
+        }
+
+        .ice-btn.locked-pill {
+            background: var(--accent);
+            color: #0b132b;
         }
 
         .ice-btn.danger {
@@ -1195,6 +1212,22 @@
     </header>
 
     <main class="container">
+        <section id="profileLockSection" class="card lock-gate-card hidden">
+            <div class="portal-header">
+                <h2>🔒 Profile Locked</h2>
+                <span class="phase-badge">Protected View</span>
+            </div>
+            <p class="card-subcopy">Your profile and board content are locked. Enter your password or send a reset link to your email to unlock.</p>
+            <div class="auth-row">
+                <input type="password" id="unlockPasswordInput" class="sticky-input breaker-input" placeholder="Enter your password to unlock..." onkeydown="handleUnlockPasswordKey(event)">
+                <button type="button" class="action-btn primary inline-action-btn" onclick="unlockProfileWithPassword()">Unlock</button>
+                <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Email Reset Link</button>
+                <button type="button" class="action-btn secondary inline-action-btn" onclick="resetStoredPasswordInScript()">Reset Now</button>
+            </div>
+            <div id="unlockStatusText" class="auth-status"></div>
+            <div id="unlockResetLinkBox" class="reset-link-box hidden"></div>
+        </section>
+
         <section id="swimmerSearchSection" class="card search-card hidden">
             <h2>Find a Swimmer</h2>
             <p class="card-helper-text">Search a swimmer username and open their ceiling to preview.</p>
@@ -1244,22 +1277,11 @@
                 <div class="auth-row">
                     <input type="password" id="newPasswordInput" class="sticky-input breaker-input" placeholder="Set or update password (min 4 chars)..." onkeydown="handleNewPasswordKey(event)">
                     <button type="button" class="action-btn primary inline-action-btn" onclick="saveNewPassword()">Save Password</button>
-                    <button type="button" class="action-btn secondary inline-action-btn" onclick="clearPassword()">Remove Password</button>
+                    <button type="button" class="action-btn secondary inline-action-btn" onclick="resetStoredPasswordInScript()">Reset Password</button>
                 </div>
-                <input type="text" id="resetWebhookInput" class="sticky-input" placeholder="Optional email webhook URL (JSON POST: { email, resetLink, token, expiresAt })..." onchange="updateResetWebhook(this.value)">
-                <div id="authStatusText" class="auth-status">No password set yet.</div>
+                <input type="text" id="resetWebhookInput" class="sticky-input" placeholder="Optional email webhook URL (JSON POST: { to, userName, resetLink, token, expiresAt })..." onchange="updateResetWebhook(this.value)">
+                <div id="authStatusText" class="auth-status">Password reset &amp; unlocked.</div>
                 <div id="generatedResetLinkBox" class="reset-link-box hidden"></div>
-            </div>
-
-            <div id="passwordUnlockPanel" class="auth-panel hidden">
-                <div class="lyric-label">Profile Locked — Enter Password or Use Reset Link</div>
-                <div class="auth-row">
-                    <input type="password" id="unlockPasswordInput" class="sticky-input breaker-input" placeholder="Enter your password to unlock..." onkeydown="handleUnlockPasswordKey(event)">
-                    <button type="button" class="action-btn primary inline-action-btn" onclick="unlockProfileWithPassword()">Unlock</button>
-                    <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Email Reset Link</button>
-                </div>
-                <div id="unlockStatusText" class="auth-status"></div>
-                <div id="unlockResetLinkBox" class="reset-link-box hidden"></div>
             </div>
 
             <div class="calendar-nav-bar">
@@ -1669,8 +1691,12 @@
         let nextZIndex = 10;
         let activeDrag = null;
         let activeResetToken = null;
-        let authStatusMessage = '';
+        let authStatusMessage = 'Password reset & unlocked.';
         let latestGeneratedResetLink = '';
+
+        function isProfileCurrentlyLocked() {
+            return Boolean(appState.passwordHash && appState.profileLocked);
+        }
 
         function escapeHtml(str) {
             return String(str || '')
@@ -1728,17 +1754,39 @@
             return simpleHashHex(`${cleanSalt}:${cleanSecret}`);
         }
 
+        function resetStoredPasswordInScript() {
+            appState.passwordHash = null;
+            appState.passwordSalt = null;
+            appState.profileLocked = false;
+            appState.resetTokenHash = null;
+            appState.resetTokenExpiresAt = 0;
+            activeResetToken = null;
+            latestGeneratedResetLink = '';
+
+            ['newPasswordInput', 'unlockPasswordInput', 'resetModalNewPassword'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            closeResetModal();
+            authStatusMessage = 'Password reset in script & localStorage. Profile is unlocked.';
+            saveState();
+        }
+
         function updateRecoveryEmail(val) {
+            if (isProfileCurrentlyLocked()) return;
             appState.recoveryEmail = String(val || '').trim();
             saveState();
         }
 
         function updateResetWebhook(val) {
+            if (isProfileCurrentlyLocked()) return;
             appState.resetWebhookUrl = String(val || '').trim();
             saveState();
         }
 
         async function saveNewPassword() {
+            if (isProfileCurrentlyLocked()) return;
             const input = document.getElementById('newPasswordInput');
             const pwd = String(input?.value || '');
             if (pwd.length < 4) {
@@ -1752,7 +1800,7 @@
             appState.passwordHash = hash;
             appState.profileLocked = false;
             if (input) input.value = '';
-            authStatusMessage = 'Password saved. Use Lock in the top bar anytime to lock your profile.';
+            authStatusMessage = 'New password saved. Click Lock in the header to lock your profile.';
             saveState();
         }
 
@@ -1763,22 +1811,12 @@
             }
         }
 
-        function clearPassword() {
-            appState.passwordHash = null;
-            appState.passwordSalt = null;
-            appState.profileLocked = false;
-            appState.resetTokenHash = null;
-            appState.resetTokenExpiresAt = 0;
-            latestGeneratedResetLink = '';
-            authStatusMessage = 'Password removed.';
-            saveState();
-        }
-
         function toggleProfileLock() {
             playSfx('click');
             if (!appState.passwordHash) {
-                authStatusMessage = 'Set a password first before locking your profile.';
+                authStatusMessage = 'Set a password first (min 4 chars) before locking your profile.';
                 renderAuthPanels();
+                document.getElementById('newPasswordInput')?.focus();
                 return;
             }
             appState.profileLocked = !appState.profileLocked;
@@ -1803,7 +1841,7 @@
                 authStatusMessage = 'Unlocked.';
                 saveState();
             } else if (statusEl) {
-                statusEl.textContent = 'Incorrect password. Send a reset link to your email if needed.';
+                statusEl.textContent = 'Incorrect password. Send a reset link to your email or click Reset Now.';
             }
         }
 
@@ -1839,7 +1877,7 @@
             latestGeneratedResetLink = resetLink;
             activeResetToken = rawToken;
 
-            let webhookNote = 'Local reset link generated (static HTML has no built-in mail server).';
+            let webhookNote = `Reset link generated for ${email} (valid 15 min).`;
             const webhookUrl = String(appState.resetWebhookUrl || '').trim();
             if (webhookUrl) {
                 try {
@@ -1860,8 +1898,6 @@
                 } catch (err) {
                     webhookNote = `Webhook unreachable (${err.message}); reset link still ready below.`;
                 }
-            } else {
-                webhookNote = `Reset link prepared for ${email} (valid 15 min).`;
             }
 
             authStatusMessage = webhookNote;
@@ -1953,15 +1989,19 @@
 
         function renderAuthPanels() {
             const lockBtn = document.getElementById('lockToggleBtn');
-            const manager = document.getElementById('passwordResetManager');
-            const unlockPanel = document.getElementById('passwordUnlockPanel');
+            const lockSection = document.getElementById('profileLockSection');
             const statusEl = document.getElementById('authStatusText');
+            const unlockStatusEl = document.getElementById('unlockStatusText');
             const emailInput = document.getElementById('recoveryEmailInput');
             const webhookInput = document.getElementById('resetWebhookInput');
 
-            const isLocked = Boolean(appState.passwordHash && appState.profileLocked);
+            const isLocked = isProfileCurrentlyLocked();
+            document.body.classList.toggle('is-profile-locked', isLocked);
+
             if (lockBtn) {
                 lockBtn.textContent = isLocked ? 'Locked' : 'Lock';
+                lockBtn.classList.toggle('locked-pill', isLocked);
+                lockBtn.classList.toggle('secondary', !isLocked);
             }
             if (emailInput && document.activeElement !== emailInput) {
                 emailInput.value = appState.recoveryEmail || '';
@@ -1971,24 +2011,24 @@
             }
 
             if (isLocked) {
-                if (manager) manager.classList.add('hidden');
-                if (unlockPanel) unlockPanel.classList.remove('hidden');
+                activeDrag = null;
+                if (lockSection) lockSection.classList.remove('hidden');
                 renderResetLinkBox('unlockResetLinkBox');
+                if (unlockStatusEl && authStatusMessage) {
+                    unlockStatusEl.textContent = authStatusMessage;
+                }
             } else {
-                if (manager) manager.classList.remove('hidden');
-                if (unlockPanel) unlockPanel.classList.add('hidden');
+                if (lockSection) lockSection.classList.add('hidden');
                 renderResetLinkBox('generatedResetLinkBox');
             }
 
             if (statusEl) {
-                const defaultMsg = appState.passwordHash
-                    ? `Password active${appState.recoveryEmail ? ` • Reset email: ${appState.recoveryEmail}` : ''}.`
-                    : 'No password set yet. Add an email and set a password above.';
-                statusEl.textContent = authStatusMessage || defaultMsg;
+                statusEl.textContent = authStatusMessage || 'Password reset & unlocked.';
             }
         }
 
         function updateLyricSection(part, val) {
+            if (isProfileCurrentlyLocked()) return;
             if (!appState.lyrics || typeof appState.lyrics !== 'object') {
                 appState.lyrics = { hook: '', verse: '', chorus: '' };
             }
@@ -1999,6 +2039,7 @@
         }
 
         function saveLyricSections() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('chime');
             if (!appState.lyrics || typeof appState.lyrics !== 'object') {
                 appState.lyrics = { hook: '', verse: '', chorus: '' };
@@ -2132,6 +2173,7 @@
         }
 
         function toggleVisitorMode() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             isVisitorMode = !isVisitorMode;
             const section = document.getElementById('swimmerSearchSection');
@@ -2168,6 +2210,7 @@
         }
 
         function openProfilePicModal(event, source = 'self') {
+            if (isProfileCurrentlyLocked()) return;
             if (event) event.stopPropagation();
             playSfx('chime');
             const overlay = document.getElementById('profilePicModalOverlay');
@@ -2225,7 +2268,7 @@
         }
 
         function setReefColor(color) {
-            if (!color) return;
+            if (isProfileCurrentlyLocked() || !color) return;
             appState.reefColor = color;
             applyReefColor(color);
             try {
@@ -2251,7 +2294,7 @@
         }
 
         function setStickyBoardColor(color) {
-            if (!color) return;
+            if (isProfileCurrentlyLocked() || !color) return;
             appState.stickyBoardColor = color;
             applyStickyBoardColor(color);
             saveState();
@@ -2295,7 +2338,7 @@
         }
 
         function setCeilingColor(color) {
-            if (!color) return;
+            if (isProfileCurrentlyLocked() || !color) return;
             const userKey = (appState.userName || 'C0DA').trim() || 'C0DA';
             const map = getUserCeilingMap();
             map[userKey] = color;
@@ -2322,12 +2365,14 @@
         }
 
         function changeCalendarMonth(delta) {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + delta, 1);
             renderMilestoneCalendar(appState.startDate);
         }
 
         function selectCalendarDay(isoDateStr) {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('chime');
             updateStartDate(isoDateStr);
         }
@@ -2366,6 +2411,7 @@
         }
 
         function handleProfilePicSelect(event) {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             const file = event.target.files?.[0];
             if (!file) return;
@@ -2387,6 +2433,7 @@
         }
 
         function clearProfilePic() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             appState.profilePicture = null;
             const input = document.getElementById('profilePicInput');
@@ -2397,6 +2444,7 @@
         }
 
         function handleFileSelect(event) {
+            if (isProfileCurrentlyLocked()) return;
             const file = event.target.files?.[0];
             const label = document.getElementById('fileLabelText');
             if (!file) {
@@ -2455,6 +2503,7 @@
         }
 
         function onNotePointerDown(event, noteId) {
+            if (isProfileCurrentlyLocked()) return;
             if (event.button !== undefined && event.button !== 0) return;
             if (event.target && event.target.closest('.sticky-delete')) return;
 
@@ -2492,7 +2541,7 @@
         }
 
         function handleGlobalPointerMove(event) {
-            if (!activeDrag) return;
+            if (!activeDrag || isProfileCurrentlyLocked()) return;
             const dx = event.clientX - activeDrag.startClientX;
             const dy = event.clientY - activeDrag.startClientY;
             if (!activeDrag.moved && Math.hypot(dx, dy) >= 6) {
@@ -2523,6 +2572,8 @@
                 } catch (_) {}
             }
 
+            if (isProfileCurrentlyLocked()) return;
+
             if (finished.moved) {
                 ensureBoardHeightForNotes();
                 saveState();
@@ -2532,6 +2583,7 @@
         }
 
         function addStickyNote() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('chime');
             const input = document.getElementById('stickyInput');
             const authorInput = document.getElementById('stickyAuthorInput');
@@ -2567,12 +2619,14 @@
         }
 
         function deleteStickyNote(id, event) {
+            if (isProfileCurrentlyLocked()) return;
             if (event) event.stopPropagation();
             appState.notes = appState.notes.filter((n) => String(n.id) !== String(id));
             saveState();
         }
 
         function openNoteModal(noteId) {
+            if (isProfileCurrentlyLocked()) return;
             const note = appState.notes.find((n) => String(n.id) === String(noteId));
             if (!note) return;
             const overlay = document.getElementById('noteModalOverlay');
@@ -2672,6 +2726,7 @@
         }
 
         function setCollageBoardMode() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             const current = Number(appState.collagePatternIndex) || 0;
             const nextIdx = (current + 1) % COLLAGE_PATTERNS.length;
@@ -2701,6 +2756,7 @@
         }
 
         function setShuffleBoardMode() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             document.getElementById('shuffleBtn')?.classList.add('is-active');
             document.getElementById('collageBtn')?.classList.remove('is-active');
@@ -2724,6 +2780,7 @@
         }
 
         function setNoteFontStyle(styleName) {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             applyNoteFontStyle(styleName);
             saveState();
@@ -2771,6 +2828,7 @@
         }
 
         function resetFinnChat() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             finnConversation = [];
             finnRequestInFlight = false;
@@ -2778,7 +2836,7 @@
         }
 
         async function runAiQuery() {
-            if (finnRequestInFlight) return;
+            if (isProfileCurrentlyLocked() || finnRequestInFlight) return;
             playSfx('chime');
 
             const input = document.getElementById('aiPromptInput');
@@ -2841,12 +2899,14 @@
         }
 
         function rotateProverb() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             appState.proverbIndex = (appState.proverbIndex + 1) % PROVERBS.length;
             saveState();
         }
 
         function toggleBreathwork() {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             const btn = document.getElementById('breathToggleBtn');
             const orb = document.getElementById('breathOrb');
@@ -2879,6 +2939,7 @@
         }
 
         function switchLockerTab(tab) {
+            if (isProfileCurrentlyLocked()) return;
             const views = {
                 hub: 'lockerHubView',
                 baitshop: 'lockerBaitshopView',
@@ -2895,6 +2956,7 @@
         }
 
         function buyOrEquipBoard(id) {
+            if (isProfileCurrentlyLocked()) return;
             const item = BOARDS.find((b) => b.id === id);
             if (!item) return;
             if (appState.ownedBoards.includes(id)) {
@@ -2908,6 +2970,7 @@
         }
 
         function buyOrEquipLure(id) {
+            if (isProfileCurrentlyLocked()) return;
             const item = LURES.find((l) => l.id === id);
             if (!item) return;
             if (appState.ownedLures.includes(id)) {
@@ -2921,6 +2984,7 @@
         }
 
         function askQueryCorner() {
+            if (isProfileCurrentlyLocked()) return;
             const q = (document.getElementById('queryCornerInput')?.value || '').trim();
             const out = document.getElementById('queryCornerAnswer');
             if (!out) return;
@@ -2933,6 +2997,7 @@
         }
 
         function startSimonGame() {
+            if (isProfileCurrentlyLocked()) return;
             simonSeq = [Math.floor(Math.random() * 4), Math.floor(Math.random() * 4)];
             simonUserIdx = 0;
             const status = document.getElementById('simonStatus');
@@ -2941,6 +3006,7 @@
         }
 
         function pressSimonPad(idx) {
+            if (isProfileCurrentlyLocked()) return;
             const status = document.getElementById('simonStatus');
             if (!simonSeq.length) {
                 if (status) status.textContent = 'Press Start Simon Round first.';
@@ -2962,6 +3028,7 @@
         }
 
         function runProfileSearch() {
+            if (isProfileCurrentlyLocked()) return;
             const query = (document.getElementById('profileSearchInput')?.value || '').trim().toLowerCase();
             const status = document.getElementById('profileSearchStatus');
             const card = document.getElementById('profileResultCard');
@@ -2985,6 +3052,7 @@
         }
 
         function openSearchedProfileCeiling() {
+            if (isProfileCurrentlyLocked()) return;
             const banner = document.getElementById('remoteCeilingBanner');
             const title = document.getElementById('remoteCeilingTitle');
             const name = document.getElementById('profileResultUsername')?.textContent || 'Swimmer';
@@ -3107,12 +3175,14 @@
         }
 
         function updateUserName(val) {
+            if (isProfileCurrentlyLocked()) return;
             playSfx('click');
             appState.userName = (val || '').trim() || 'C0DA';
             saveState();
         }
 
         function updateStartDate(explicitDate) {
+            if (isProfileCurrentlyLocked()) return;
             const input = document.getElementById('startDateInput');
             const chosen = (typeof explicitDate === 'string' && explicitDate) || (input && input.value);
             if (!chosen) return;
