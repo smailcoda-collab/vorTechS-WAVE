@@ -1691,6 +1691,7 @@
             const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
             const profileKey = resolveProfileKey(inputKey);
             const emailInput = document.getElementById('profileEmailInput');
+            const resetCodeInput = document.getElementById('resetCodeInput');
             const resetStatus = document.getElementById('emailResetStatus');
             const existing = getActiveProfileRecord(profileKey);
             const targetEmail = ((emailInput?.value || existing?.email || '').trim());
@@ -1714,6 +1715,9 @@
                 resetExpiresAt: expiresAt
             };
             appState.userName = profileKey;
+            if (resetCodeInput && !resetCodeInput.value.trim()) {
+                resetCodeInput.value = code;
+            }
             saveState();
 
             let webhookSent = false;
@@ -1753,7 +1757,7 @@
             if (resetStatus) {
                 resetStatus.textContent = webhookSent
                     ? `Reset email sent to ${targetEmail} (Code: ${code}, valid 15 min).`
-                    : `Browser file:// cannot send SMTP mail directly; use Reset Code: ${code} (valid 15 min) for ${targetEmail}.`;
+                    : `Reset Code generated: ${code} (filled into code box, valid 15 min for ${targetEmail}). Enter a new password above and click Save Profile Password.`;
                 resetStatus.style.color = 'var(--accent)';
             }
         }
@@ -1861,14 +1865,14 @@
             const existing = getActiveProfileRecord(profileKey);
 
             if (appState.profileLocked && existing?.passwordHash) {
-                statusEl.textContent = `Profile "${profileKey}" is locked. Enter your password and click Unlock Profile, or enter a 6-digit email reset code below to reset.`;
+                statusEl.textContent = `Profile "${profileKey}" is locked. Click "Send Reset Code to Email" below to generate a 6-digit code, enter your new password here, and click Save Profile Password.`;
                 statusEl.style.color = '#ffd166';
                 return;
             }
 
             if (!val) {
                 statusEl.textContent = existing?.passwordHash
-                    ? `Password set for "${profileKey}". Enter current password or a verified 6-digit email reset code to change it.`
+                    ? `Password set for "${profileKey}". Enter current password or a 6-digit email reset code to change it.`
                     : PASSWORD_RULES_TEXT;
                 statusEl.style.color = existing?.passwordHash ? 'var(--accent)' : 'var(--text-muted)';
                 return;
@@ -1906,7 +1910,7 @@
             const ok = await verifyProfilePassword(existing, candidate);
             if (!ok) {
                 if (statusEl) {
-                    statusEl.textContent = `Incorrect password for "${profileKey}". Use "Send Reset Code to Email" below to reset.`;
+                    statusEl.textContent = `Don't know the password for "${profileKey}"? Click "Send Reset Code to Email" below, enter the 6-digit code, set a new password above, and click Save Profile Password.`;
                     statusEl.style.color = '#ff595e';
                 }
                 return;
@@ -1943,7 +1947,7 @@
                 if (!verifiedByCurrentPwd) {
                     if (!enteredCode || !existing.resetCode || enteredCode !== existing.resetCode || Date.now() > (existing.resetExpiresAt || 0)) {
                         if (statusEl) {
-                            statusEl.textContent = `Incorrect or missing password for "${profileKey}". Click "Send Reset Code to Email" and enter the 6-digit code to reset.`;
+                            statusEl.textContent = `Password not changed for "${profileKey}". Click "Send Reset Code to Email" first so a 6-digit reset code is generated and filled in.`;
                             statusEl.style.color = '#ff595e';
                         }
                         return;
@@ -1985,7 +1989,7 @@
             if (statusEl) {
                 if (persisted && canUseLocalStorage()) {
                     statusEl.textContent = resetCodeVerified
-                        ? `Password reset via code and saved for profile "${profileKey}".`
+                        ? `Password reset and unlocked for "${profileKey}".`
                         : `Password saved for profile "${profileKey}".`;
                     statusEl.style.color = 'var(--accent)';
                 } else {
@@ -3158,18 +3162,18 @@
                 currentPwdInput.classList.toggle('hidden', !hasSavedPwd || appState.profileLocked);
             }
             if (savePwdBtn) {
-                savePwdBtn.disabled = Boolean(appState.profileLocked && hasSavedPwd);
+                savePwdBtn.disabled = false;
             }
             if (lockBtn) {
                 lockBtn.textContent = appState.profileLocked ? 'Unlock Profile' : 'Lock Profile';
             }
             if (pwdStatus && pwdInput && !pwdInput.value) {
                 if (appState.profileLocked && hasSavedPwd) {
-                    pwdStatus.textContent = `Profile "${activeKey}" is locked. Enter password and click Unlock Profile, or enter a 6-digit email reset code below to reset.`;
+                    pwdStatus.textContent = `Profile "${activeKey}" is locked. Click "Send Reset Code to Email" below to generate a 6-digit code, enter your new password above, and click Save Profile Password.`;
                     pwdStatus.style.color = '#ffd166';
                 } else {
                     pwdStatus.textContent = hasSavedPwd
-                        ? `Password set for "${activeKey}". Enter current password or a verified 6-digit email reset code to change it.`
+                        ? `Password set for "${activeKey}". Enter current password or a 6-digit email reset code to change it.`
                         : PASSWORD_RULES_TEXT;
                     pwdStatus.style.color = hasSavedPwd ? 'var(--accent)' : 'var(--text-muted)';
                 }
@@ -3289,3 +3293,4 @@
         });
     </script>
 </body>
+</html>
