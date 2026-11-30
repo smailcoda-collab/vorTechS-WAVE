@@ -175,6 +175,37 @@
             font-size: 0.78rem;
         }
 
+        .auth-panel {
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .auth-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .auth-status {
+            font-size: 0.78rem;
+            color: var(--accent-secondary);
+        }
+
+        .reset-link-box {
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(0, 245, 212, 0.1);
+            border: 1px solid rgba(0, 245, 212, 0.35);
+            font-size: 0.78rem;
+            word-break: break-all;
+        }
+
         .profile-result-row {
             display: flex;
             align-items: center;
@@ -1141,6 +1172,7 @@
                     <input type="range" id="volumeSlider" class="audio-slider" min="0" max="1" step="0.05" value="0.15" oninput="updateVolume(this.value)">
                 </div>
                 <button type="button" id="visitorToggleBtn" class="ice-btn secondary" onclick="toggleVisitorMode()">Swimming</button>
+                <button type="button" id="lockToggleBtn" class="ice-btn secondary" onclick="toggleProfileLock()">Lock</button>
                 <button type="button" class="ice-btn danger" onclick="toggleICE()">ICE</button>
             </div>
         </div>
@@ -1201,6 +1233,33 @@
                         <button type="button" class="action-btn secondary profile-pic-btn" onclick="clearProfilePic()">Remove Pic</button>
                     </div>
                 </div>
+            </div>
+
+            <div id="passwordResetManager" class="auth-panel">
+                <div class="lyric-label">Password &amp; Email Reset Link</div>
+                <div class="auth-row">
+                    <input type="email" id="recoveryEmailInput" class="sticky-input breaker-input" placeholder="Your email for password reset link..." onchange="updateRecoveryEmail(this.value)">
+                    <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Send Reset Link</button>
+                </div>
+                <div class="auth-row">
+                    <input type="password" id="newPasswordInput" class="sticky-input breaker-input" placeholder="Set or update password (min 4 chars)..." onkeydown="handleNewPasswordKey(event)">
+                    <button type="button" class="action-btn primary inline-action-btn" onclick="saveNewPassword()">Save Password</button>
+                    <button type="button" class="action-btn secondary inline-action-btn" onclick="clearPassword()">Remove Password</button>
+                </div>
+                <input type="text" id="resetWebhookInput" class="sticky-input" placeholder="Optional email webhook URL (JSON POST: { email, resetLink, token, expiresAt })..." onchange="updateResetWebhook(this.value)">
+                <div id="authStatusText" class="auth-status">No password set yet.</div>
+                <div id="generatedResetLinkBox" class="reset-link-box hidden"></div>
+            </div>
+
+            <div id="passwordUnlockPanel" class="auth-panel hidden">
+                <div class="lyric-label">Profile Locked — Enter Password or Use Reset Link</div>
+                <div class="auth-row">
+                    <input type="password" id="unlockPasswordInput" class="sticky-input breaker-input" placeholder="Enter your password to unlock..." onkeydown="handleUnlockPasswordKey(event)">
+                    <button type="button" class="action-btn primary inline-action-btn" onclick="unlockProfileWithPassword()">Unlock</button>
+                    <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Email Reset Link</button>
+                </div>
+                <div id="unlockStatusText" class="auth-status"></div>
+                <div id="unlockResetLinkBox" class="reset-link-box hidden"></div>
             </div>
 
             <div class="calendar-nav-bar">
@@ -1427,6 +1486,19 @@
         </section>
     </main>
 
+    <div id="resetModalOverlay" class="note-modal-overlay hidden" onclick="closeResetModal(event)">
+        <div class="expanded-note-card" onclick="event.stopPropagation()">
+            <div class="expanded-header">
+                <span>Reset Password</span>
+                <button type="button" class="expanded-close-btn" onclick="closeResetModal()">✕</button>
+            </div>
+            <p class="card-subcopy" id="resetModalInfo">Enter a new password for your account.</p>
+            <input type="password" id="resetModalNewPassword" class="sticky-input" placeholder="New password (min 4 chars)..." onkeydown="handleResetModalKey(event)">
+            <button type="button" class="action-btn primary" onclick="completePasswordResetFromModal()">Set New Password &amp; Unlock</button>
+            <div id="resetModalStatus" class="auth-status"></div>
+        </div>
+    </div>
+
     <div id="profilePicModalOverlay" class="note-modal-overlay hidden" onclick="closeProfilePicModal(event)">
         <div class="expanded-note-card" onclick="event.stopPropagation()">
             <div class="expanded-header">
@@ -1549,6 +1621,13 @@
 
         const appState = {
             userName: 'C0DA',
+            recoveryEmail: '',
+            resetWebhookUrl: '',
+            passwordHash: null,
+            passwordSalt: null,
+            profileLocked: false,
+            resetTokenHash: null,
+            resetTokenExpiresAt: 0,
             startDate: new Date().toISOString().slice(0, 10),
             shells: 15,
             extraLives: 3,
@@ -1589,6 +1668,9 @@
         let collageMixNonce = 0;
         let nextZIndex = 10;
         let activeDrag = null;
+        let activeResetToken = null;
+        let authStatusMessage = '';
+        let latestGeneratedResetLink = '';
 
         function escapeHtml(str) {
             return String(str || '')
@@ -1601,6 +1683,309 @@
         function formatBoardHeading(userName) {
             const cleanName = (String(userName || '').trim()) || 'C0DA';
             return `${cleanName}'s BOARD`;
+        }
+
+        function simpleHashHex(text) {
+            let h1 = 0x811c9dc5;
+            let h2 = 0x01000193;
+            const s = String(text || '');
+            for (let i = 0; i < s.length; i += 1) {
+                const code = s.charCodeAt(i);
+                h1 ^= code;
+                h1 = Math.imul(h1, 0x01000193);
+                h2 ^= (code + i * 31);
+                h2 = Math.imul(h2, 0x85ebca6b);
+            }
+            return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+        }
+
+        async function deriveHash(secret, salt) {
+            const cleanSecret = String(secret || '');
+            const cleanSalt = String(salt || 'wave-salt');
+            if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+                try {
+                    const enc = new TextEncoder();
+                    const keyMaterial = await window.crypto.subtle.importKey(
+                        'raw',
+                        enc.encode(cleanSecret),
+                        { name: 'PBKDF2' },
+                        false,
+                        ['deriveBits']
+                    );
+                    const bits = await window.crypto.subtle.deriveBits(
+                        {
+                            name: 'PBKDF2',
+                            salt: enc.encode(cleanSalt),
+                            iterations: 25000,
+                            hash: 'SHA-256'
+                        },
+                        keyMaterial,
+                        256
+                    );
+                    return Array.from(new Uint8Array(bits)).map((b) => b.toString(16).padStart(2, '0')).join('');
+                } catch (_) {}
+            }
+            return simpleHashHex(`${cleanSalt}:${cleanSecret}`);
+        }
+
+        function updateRecoveryEmail(val) {
+            appState.recoveryEmail = String(val || '').trim();
+            saveState();
+        }
+
+        function updateResetWebhook(val) {
+            appState.resetWebhookUrl = String(val || '').trim();
+            saveState();
+        }
+
+        async function saveNewPassword() {
+            const input = document.getElementById('newPasswordInput');
+            const pwd = String(input?.value || '');
+            if (pwd.length < 4) {
+                authStatusMessage = 'Password must be at least 4 characters.';
+                renderAuthPanels();
+                return;
+            }
+            const salt = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+            const hash = await deriveHash(pwd, salt);
+            appState.passwordSalt = salt;
+            appState.passwordHash = hash;
+            appState.profileLocked = false;
+            if (input) input.value = '';
+            authStatusMessage = 'Password saved. Use Lock in the top bar anytime to lock your profile.';
+            saveState();
+        }
+
+        function handleNewPasswordKey(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveNewPassword();
+            }
+        }
+
+        function clearPassword() {
+            appState.passwordHash = null;
+            appState.passwordSalt = null;
+            appState.profileLocked = false;
+            appState.resetTokenHash = null;
+            appState.resetTokenExpiresAt = 0;
+            latestGeneratedResetLink = '';
+            authStatusMessage = 'Password removed.';
+            saveState();
+        }
+
+        function toggleProfileLock() {
+            playSfx('click');
+            if (!appState.passwordHash) {
+                authStatusMessage = 'Set a password first before locking your profile.';
+                renderAuthPanels();
+                return;
+            }
+            appState.profileLocked = !appState.profileLocked;
+            authStatusMessage = appState.profileLocked ? 'Profile locked.' : 'Profile unlocked.';
+            saveState();
+        }
+
+        async function unlockProfileWithPassword() {
+            const input = document.getElementById('unlockPasswordInput');
+            const statusEl = document.getElementById('unlockStatusText');
+            const pwd = String(input?.value || '');
+            if (!appState.passwordHash) {
+                appState.profileLocked = false;
+                saveState();
+                return;
+            }
+            const candidateHash = await deriveHash(pwd, appState.passwordSalt);
+            if (candidateHash === appState.passwordHash) {
+                appState.profileLocked = false;
+                if (input) input.value = '';
+                if (statusEl) statusEl.textContent = '';
+                authStatusMessage = 'Unlocked.';
+                saveState();
+            } else if (statusEl) {
+                statusEl.textContent = 'Incorrect password. Send a reset link to your email if needed.';
+            }
+        }
+
+        function handleUnlockPasswordKey(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                unlockProfileWithPassword();
+            }
+        }
+
+        function buildResetLinkForToken(token) {
+            const base = `${window.location.origin && window.location.origin !== 'null' ? window.location.origin + window.location.pathname : window.location.href.split('#')[0]}`;
+            return `${base}#reset-token=${encodeURIComponent(token)}`;
+        }
+
+        async function sendPasswordResetLink() {
+            playSfx('chime');
+            const emailInput = document.getElementById('recoveryEmailInput');
+            const email = String((emailInput ? emailInput.value : appState.recoveryEmail) || '').trim();
+            if (!email || !email.includes('@')) {
+                authStatusMessage = 'Enter a valid email address first to send a password reset link.';
+                renderAuthPanels();
+                return;
+            }
+            appState.recoveryEmail = email;
+
+            const rawToken = `rst_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+            const expiresAt = Date.now() + 15 * 60 * 1000;
+            appState.resetTokenHash = await deriveHash(rawToken, 'vortechs-reset');
+            appState.resetTokenExpiresAt = expiresAt;
+
+            const resetLink = buildResetLinkForToken(rawToken);
+            latestGeneratedResetLink = resetLink;
+            activeResetToken = rawToken;
+
+            let webhookNote = 'Local reset link generated (static HTML has no built-in mail server).';
+            const webhookUrl = String(appState.resetWebhookUrl || '').trim();
+            if (webhookUrl) {
+                try {
+                    const resp = await fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            to: email,
+                            userName: appState.userName || 'C0DA',
+                            resetLink,
+                            token: rawToken,
+                            expiresAt
+                        })
+                    });
+                    webhookNote = resp.ok
+                        ? `Reset link sent to ${email} via webhook.`
+                        : `Webhook returned HTTP ${resp.status}; reset link still ready below.`;
+                } catch (err) {
+                    webhookNote = `Webhook unreachable (${err.message}); reset link still ready below.`;
+                }
+            } else {
+                webhookNote = `Reset link prepared for ${email} (valid 15 min).`;
+            }
+
+            authStatusMessage = webhookNote;
+            saveState();
+        }
+
+        function openResetModalWithToken(token) {
+            activeResetToken = token;
+            const modal = document.getElementById('resetModalOverlay');
+            const info = document.getElementById('resetModalInfo');
+            const status = document.getElementById('resetModalStatus');
+            const pwdInput = document.getElementById('resetModalNewPassword');
+            if (info) {
+                info.textContent = `Resetting password for ${appState.recoveryEmail || appState.userName || 'C0DA'}.`;
+            }
+            if (status) status.textContent = '';
+            if (pwdInput) pwdInput.value = '';
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeResetModal(event) {
+            if (event && event.target !== document.getElementById('resetModalOverlay')) return;
+            document.getElementById('resetModalOverlay')?.classList.add('hidden');
+        }
+
+        async function completePasswordResetFromModal() {
+            const pwdInput = document.getElementById('resetModalNewPassword');
+            const statusEl = document.getElementById('resetModalStatus');
+            const newPwd = String(pwdInput?.value || '');
+            if (newPwd.length < 4) {
+                if (statusEl) statusEl.textContent = 'Enter at least 4 characters.';
+                return;
+            }
+            if (!appState.resetTokenHash || Date.now() > (appState.resetTokenExpiresAt || 0)) {
+                if (statusEl) statusEl.textContent = 'Reset link expired or missing. Request a new reset link.';
+                return;
+            }
+            const tokenHash = await deriveHash(activeResetToken || '', 'vortechs-reset');
+            if (tokenHash !== appState.resetTokenHash) {
+                if (statusEl) statusEl.textContent = 'Invalid reset token.';
+                return;
+            }
+
+            const salt = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+            appState.passwordSalt = salt;
+            appState.passwordHash = await deriveHash(newPwd, salt);
+            appState.profileLocked = false;
+            appState.resetTokenHash = null;
+            appState.resetTokenExpiresAt = 0;
+            activeResetToken = null;
+            latestGeneratedResetLink = '';
+            authStatusMessage = 'Password reset complete and profile unlocked.';
+            closeResetModal();
+            saveState();
+        }
+
+        function handleResetModalKey(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                completePasswordResetFromModal();
+            }
+        }
+
+        function checkUrlResetToken() {
+            const hash = String(window.location.hash || '');
+            const match = hash.match(/reset-token=([^&]+)/);
+            if (match && match[1]) {
+                const token = decodeURIComponent(match[1]);
+                openResetModalWithToken(token);
+            }
+        }
+
+        function renderResetLinkBox(elId) {
+            const box = document.getElementById(elId);
+            if (!box) return;
+            if (!latestGeneratedResetLink) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div><strong>Reset Link:</strong> ${escapeHtml(latestGeneratedResetLink)}</div>
+                <div class="auth-row" style="margin-top:6px;">
+                    <button type="button" class="action-btn primary inline-action-btn" onclick="openResetModalWithToken(activeResetToken || '')">Open Reset Form</button>
+                </div>
+            `;
+        }
+
+        function renderAuthPanels() {
+            const lockBtn = document.getElementById('lockToggleBtn');
+            const manager = document.getElementById('passwordResetManager');
+            const unlockPanel = document.getElementById('passwordUnlockPanel');
+            const statusEl = document.getElementById('authStatusText');
+            const emailInput = document.getElementById('recoveryEmailInput');
+            const webhookInput = document.getElementById('resetWebhookInput');
+
+            const isLocked = Boolean(appState.passwordHash && appState.profileLocked);
+            if (lockBtn) {
+                lockBtn.textContent = isLocked ? 'Locked' : 'Lock';
+            }
+            if (emailInput && document.activeElement !== emailInput) {
+                emailInput.value = appState.recoveryEmail || '';
+            }
+            if (webhookInput && document.activeElement !== webhookInput) {
+                webhookInput.value = appState.resetWebhookUrl || '';
+            }
+
+            if (isLocked) {
+                if (manager) manager.classList.add('hidden');
+                if (unlockPanel) unlockPanel.classList.remove('hidden');
+                renderResetLinkBox('unlockResetLinkBox');
+            } else {
+                if (manager) manager.classList.remove('hidden');
+                if (unlockPanel) unlockPanel.classList.add('hidden');
+                renderResetLinkBox('generatedResetLinkBox');
+            }
+
+            if (statusEl) {
+                const defaultMsg = appState.passwordHash
+                    ? `Password active${appState.recoveryEmail ? ` • Reset email: ${appState.recoveryEmail}` : ''}.`
+                    : 'No password set yet. Add an email and set a password above.';
+                statusEl.textContent = authStatusMessage || defaultMsg;
+            }
         }
 
         function updateLyricSection(part, val) {
@@ -2628,7 +3013,13 @@
 
         function normalizeLoadedState() {
             delete appState.profiles;
-            delete appState.profileLocked;
+            if (typeof appState.recoveryEmail !== 'string') appState.recoveryEmail = '';
+            if (typeof appState.resetWebhookUrl !== 'string') appState.resetWebhookUrl = '';
+            if (typeof appState.passwordHash !== 'string' || !appState.passwordHash) appState.passwordHash = null;
+            if (typeof appState.passwordSalt !== 'string' || !appState.passwordSalt) appState.passwordSalt = null;
+            appState.profileLocked = Boolean(appState.passwordHash && appState.profileLocked);
+            if (typeof appState.resetTokenHash !== 'string' || !appState.resetTokenHash) appState.resetTokenHash = null;
+            appState.resetTokenExpiresAt = Number(appState.resetTokenExpiresAt) || 0;
             if (!appState.profilePicture) appState.profilePicture = null;
             if (!appState.userCeilingColors || typeof appState.userCeilingColors !== 'object') {
                 appState.userCeilingColors = {};
@@ -2740,6 +3131,7 @@
         function renderUI() {
             const days = computeStreakDays(appState.startDate);
             syncAllProfileAvatars();
+            renderAuthPanels();
             applyReefColor(appState.reefColor);
             applyCeilingColor(getActiveCeilingColor());
             applyStickyBoardColor(appState.stickyBoardColor);
@@ -2866,6 +3258,7 @@
             if (e.key === 'Escape') {
                 closeNoteModal();
                 closeProfilePicModal();
+                closeResetModal();
             }
         });
 
@@ -2873,6 +3266,7 @@
             loadState();
             renderUI();
             updateClocks();
+            checkUrlResetToken();
             setInterval(updateClocks, 1000);
         });
     </script>
