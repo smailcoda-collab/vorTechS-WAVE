@@ -628,6 +628,29 @@
             box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
         }
 
+        .sticky-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
+            font-size: 0.66rem;
+            opacity: 0.78;
+            margin-top: 6px;
+        }
+
+        .sticky-date-bl {
+            text-align: left;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .sticky-author-br {
+            text-align: right;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         .font-typewriter .sticky-note,
         .font-typewriter .expanded-note-card {
             font-family: "Courier New", Courier, monospace;
@@ -928,7 +951,7 @@
         }
 
         .breath-stage {
-            height: 140px;
+            height: 165px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -941,14 +964,17 @@
             height: 64px;
             border-radius: 50%;
             background: radial-gradient(circle, var(--accent), #0077b6);
-            opacity: 0.8;
-            transition: transform 0.6s ease;
+            box-shadow: 0 0 24px rgba(0, 245, 212, 0.35);
+            opacity: 0.85;
+            transform: scale(1);
+            transition: transform 0.92s ease-in-out, box-shadow 0.92s ease-in-out;
         }
 
         .breath-label {
-            margin-top: 14px;
+            margin-top: 18px;
             font-weight: bold;
-            font-size: 0.9rem;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
         }
 
         .locker-hub-nav {
@@ -1356,7 +1382,7 @@
 
         <section class="card">
             <div class="breath-header">
-                <h2>Tidal Breathwork (4-7-8)</h2>
+                <h2>Tidal Breathwork</h2>
                 <button type="button" id="breathToggleBtn" class="proverb-btn" onclick="toggleBreathwork()">Start Tidal Pacer</button>
             </div>
             <div class="breath-stage">
@@ -1630,6 +1656,14 @@
         let activeDrag = null;
         let authStatusMessage = 'Ready.';
 
+        function formatShortNoteDate(d = new Date()) {
+            return d.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+
         function isSwimmerLocked(name) {
             const clean = String(name || '').trim().toLowerCase();
             return LOCKED_SWIMMER_NAMES.has(clean) || clean.includes('locked');
@@ -1637,6 +1671,7 @@
 
         function buildSwimmerPreviewNotes(swimmerName) {
             const clean = String(swimmerName || 'beta_surfer').trim() || 'beta_surfer';
+            const todayLabel = formatShortNoteDate();
             return [
                 {
                     id: `preview-${clean}-1`,
@@ -1648,6 +1683,7 @@
                     x: 14,
                     y: 14,
                     zIndex: 11,
+                    dateStr: todayLabel,
                     createdAt: 'Board'
                 },
                 {
@@ -1660,6 +1696,7 @@
                     x: 240,
                     y: 14,
                     zIndex: 12,
+                    dateStr: todayLabel,
                     createdAt: 'Board'
                 }
             ];
@@ -2419,7 +2456,6 @@
                 return { x: leftColX, y: 110 + tier * (noteH + 20) };
             }
 
-            // zigzag
             const zigOffsets = [leftColX, rightColX, midX, rightColX, leftColX];
             return {
                 x: zigOffsets[index % zigOffsets.length],
@@ -2551,6 +2587,7 @@
             const text = (input?.value || '').trim();
             if (!text && !pendingNoteImage) return;
 
+            const now = new Date();
             const nextList = [
                 {
                     id: Date.now(),
@@ -2562,7 +2599,8 @@
                     x: 14,
                     y: 14,
                     zIndex: nextZIndex + 1,
-                    createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    dateStr: formatShortNoteDate(now),
+                    createdAt: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 },
                 ...appState.notes
             ];
@@ -2607,7 +2645,10 @@
 
             if (emojiEl) emojiEl.textContent = note.emoji || '🌟';
             textEl.textContent = note.text || '';
-            if (timeEl) timeEl.textContent = `${note.author || 'Surfer'} • ${note.createdAt || ''}`;
+            if (timeEl) {
+                const parts = [note.author || 'Surfer', note.dateStr || '', note.createdAt || ''].filter(Boolean);
+                timeEl.textContent = parts.join(' • ');
+            }
             if (mediaBox) {
                 mediaBox.innerHTML = note.image ? `<img src="${escapeHtml(note.image)}" class="expanded-img" alt="Attached note photo">` : '';
             }
@@ -2639,7 +2680,7 @@
             boardEl.dataset.collageMode = COLLAGE_PATTERNS[idx].key;
             const collageBtn = document.getElementById('collageBtn');
             if (collageBtn) {
-                collageBtn.textContent = `Collage (${idx + 1}/7): ${COLLAGE_PATTERNS[idx].label}`;
+                collageBtn.textContent = 'Collage';
             }
         }
 
@@ -2837,37 +2878,68 @@
             saveState();
         }
 
-        function toggleBreathwork() {
-            if (isAccountLocked()) return;
-            playSfx('click');
+        function stopBreathworkCycle() {
+            breathRunning = false;
+            clearInterval(breathTimer);
+            breathTimer = null;
             const btn = document.getElementById('breathToggleBtn');
             const orb = document.getElementById('breathOrb');
             const label = document.getElementById('breathLabel');
+            if (btn) btn.textContent = 'Start Tidal Pacer';
+            if (label) label.textContent = 'Ready';
+            if (orb) orb.style.transform = 'scale(1)';
+        }
+
+        function toggleBreathwork() {
+            if (isAccountLocked()) return;
+            playSfx('click');
             if (breathRunning) {
-                breathRunning = false;
-                clearTimeout(breathTimer);
-                if (btn) btn.textContent = 'Start Tidal Pacer';
-                if (label) label.textContent = 'Ready';
-                if (orb) orb.style.transform = 'scale(1)';
+                stopBreathworkCycle();
                 return;
             }
+
+            const orb = document.getElementById('breathOrb');
+            const label = document.getElementById('breathLabel');
+            const btn = document.getElementById('breathToggleBtn');
+            if (!orb || !label || !btn) return;
+
             breathRunning = true;
-            if (btn) btn.textContent = 'Stop Tidal Pacer';
+            btn.textContent = 'Stop Tidal Pacer';
+
             const phases = [
-                { text: 'Inhale (4s)', scale: 1.45, ms: 4000 },
-                { text: 'Hold (7s)', scale: 1.45, ms: 7000 },
-                { text: 'Exhale (8s)', scale: 1.0, ms: 8000 }
+                { mode: 'inhale', text: 'Inhale', seconds: 4 },
+                { mode: 'hold', text: 'Hold Breath', seconds: 4 },
+                { mode: 'exhale', text: 'Exhale', seconds: 4 }
             ];
-            let idx = 0;
-            const runStep = () => {
+
+            let phaseIdx = 0;
+            let secondInPhase = 1;
+
+            const applyTick = () => {
                 if (!breathRunning) return;
-                const p = phases[idx % phases.length];
-                if (label) label.textContent = p.text;
-                if (orb) orb.style.transform = `scale(${p.scale})`;
-                idx += 1;
-                breathTimer = setTimeout(runStep, p.ms);
+                const phase = phases[phaseIdx];
+                label.textContent = `${phase.text}: ${secondInPhase}`;
+
+                let scale = 1.0;
+                if (phase.mode === 'inhale') {
+                    scale = 1.0 + (secondInPhase / phase.seconds) * 0.65;
+                } else if (phase.mode === 'hold') {
+                    scale = secondInPhase % 2 === 1 ? 1.65 : 1.59;
+                } else {
+                    scale = 1.65 - (secondInPhase / phase.seconds) * 0.65;
+                }
+
+                orb.style.transform = `scale(${scale.toFixed(3)})`;
+
+                secondInPhase += 1;
+                if (secondInPhase > phase.seconds) {
+                    secondInPhase = 1;
+                    phaseIdx = (phaseIdx + 1) % phases.length;
+                }
             };
-            runStep();
+
+            applyTick();
+            breathTimer = setInterval(applyTick, 1000);
         }
 
         function switchLockerTab(tab) {
@@ -3069,6 +3141,7 @@
             appState.collagePatternIndex = Number(appState.collagePatternIndex) || 0;
             appState.shuffleCycle = Number(appState.shuffleCycle) || 0;
             if (typeof appState.noteFontStyle !== 'string') appState.noteFontStyle = 'standard';
+            const fallbackDate = formatShortNoteDate();
             if (!Array.isArray(appState.notes)) {
                 appState.notes = [];
             } else {
@@ -3080,6 +3153,7 @@
                         if (z > nextZIndex) nextZIndex = z;
                         return {
                             ...n,
+                            dateStr: typeof n.dateStr === 'string' && n.dateStr.trim() ? n.dateStr.trim() : fallbackDate,
                             x: typeof n.x === 'number' && !Number.isNaN(n.x) ? n.x : fallbackPos.x,
                             y: typeof n.y === 'number' && !Number.isNaN(n.y) ? n.y : fallbackPos.y,
                             zIndex: z
@@ -3206,6 +3280,7 @@
             const sourceNotes = viewingPreviewSwimmer ? viewingPreviewSwimmer.notes : appState.notes;
             const filterText = (document.getElementById('stickySearchInput')?.value || '').trim().toLowerCase();
             const boardEl = document.getElementById('stickyBoard');
+            const fallbackDate = formatShortNoteDate();
             if (boardEl) {
                 applyCollagePatternLabel(boardEl);
                 ensureBoardHeightForNotes(sourceNotes);
@@ -3219,6 +3294,7 @@
                             ? { x: n.x, y: n.y }
                             : computeDefaultNotePosition(idx, filtered.length);
                         const zOrder = Number(n.zIndex) || (10 + idx);
+                        const noteDate = n.dateStr || fallbackDate;
                         return `
                         <div class="sticky-note" style="background:${n.color || '#ffd166'}; left:${pos.x}px; top:${pos.y}px; z-index:${zOrder};" onpointerdown="onNotePointerDown(event, '${n.id}')">
                             <div class="sticky-header">
@@ -3227,7 +3303,10 @@
                             </div>
                             <div style="font-size:0.82rem; margin:4px 0;">${escapeHtml(n.text || '')}</div>
                             ${n.image ? `<img src="${n.image}" class="sticky-img" alt="Note photo">` : ''}
-                            <div style="font-size:0.68rem; opacity:0.75; margin-top:4px;">— ${escapeHtml(n.author || 'C0DA')}</div>
+                            <div class="sticky-footer">
+                                <span class="sticky-date-bl">${escapeHtml(noteDate)}</span>
+                                <span class="sticky-author-br">— ${escapeHtml(n.author || 'C0DA')}</span>
+                            </div>
                         </div>
                     `;
                     }).join('')
