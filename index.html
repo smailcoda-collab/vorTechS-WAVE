@@ -411,16 +411,6 @@
             font-size: 0.9rem;
         }
 
-        .reset-box {
-            padding: 10px;
-            border-radius: 8px;
-            background: rgba(0, 0, 0, 0.22);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
         .lyric-block {
             display: flex;
             flex-direction: column;
@@ -1127,11 +1117,6 @@
             flex: 1;
             margin-top: 0;
         }
-
-        .flex-three {
-            flex: 3;
-            margin-top: 0;
-        }
     </style>
 </head>
 <body>
@@ -1215,26 +1200,6 @@
                         <input type="file" id="profilePicInput" class="hidden-file" accept="image/*" onchange="handleProfilePicSelect(event)">
                         <button type="button" class="action-btn secondary profile-pic-btn" onclick="clearProfilePic()">Remove Pic</button>
                     </div>
-                </div>
-            </div>
-
-            <div class="sticky-form search-spacing">
-                <input type="email" id="profileEmailInput" class="sticky-input" placeholder="Recovery email address (e.g. you@example.com)..." onchange="updateProfileEmail(this.value)">
-                <input type="password" id="currentPasswordInput" class="sticky-input hidden" placeholder="Current password (required to change an existing password)...">
-                <input type="password" id="profilePasswordInput" class="sticky-input" placeholder="Set profile password (8+ chars, letter, number, symbol)..." oninput="handleProfilePasswordInput(this.value)">
-                <div id="profilePasswordStatus" class="search-status">Password must include at least 1 letter, 1 number, and 1 symbol (min 8 chars).</div>
-                <div class="sticky-row">
-                    <button type="button" id="saveProfilePasswordBtn" class="action-btn secondary flex-three" onclick="saveProfilePassword()">Save Profile Password</button>
-                    <button type="button" id="lockProfileBtn" class="action-btn secondary flex-one" onclick="toggleProfileLock()">Lock Profile</button>
-                </div>
-
-                <div class="reset-box">
-                    <div class="lyric-label">Email Password Reset</div>
-                    <div class="breaker-row">
-                        <input type="text" id="resetCodeInput" class="sticky-input breaker-input" placeholder="Enter 6-digit email reset code...">
-                        <button type="button" id="sendResetCodeBtn" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetEmail()">Send Reset Code to Email</button>
-                    </div>
-                    <div id="emailResetStatus" class="search-status">Provide your email above to generate a 6-digit password reset code.</div>
                 </div>
             </div>
 
@@ -1492,8 +1457,6 @@
         const DEFAULT_REEF_COLOR = '#023e8a';
         const DEFAULT_CEILING_COLOR = '';
         const DEFAULT_STICKY_BOARD_COLOR = '#023e8a';
-        const PASSWORD_RULES_TEXT = 'Password must include at least 1 letter, 1 number, and 1 symbol (min 8 chars).';
-        const RESET_EMAIL_WEBHOOK_URL = '';
 
         const OLLAMA_URL = 'http://localhost:11434/api/chat';
         const OLLAMA_MODEL = 'custom_llama:latest';
@@ -1586,8 +1549,6 @@
 
         const appState = {
             userName: 'C0DA',
-            profiles: {},
-            profileLocked: false,
             startDate: new Date().toISOString().slice(0, 10),
             shells: 15,
             extraLives: 3,
@@ -1642,126 +1603,6 @@
             return `${cleanName}'s BOARD`;
         }
 
-        function isValidEmailAddress(email) {
-            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
-        }
-
-        function resolveProfileKey(rawKey) {
-            const cleaned = String(rawKey || appState.userName || 'C0DA').trim() || 'C0DA';
-            const registry = getProfileRegistry();
-            if (registry[cleaned]) return cleaned;
-            const lowerMatch = Object.keys(registry).find((k) => k.toLowerCase() === cleaned.toLowerCase());
-            return lowerMatch || cleaned;
-        }
-
-        function updateProfileEmail(val) {
-            playSfx('click');
-            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
-            const profileKey = resolveProfileKey(inputKey);
-            const cleanEmail = String(val || '').trim();
-            const registry = getProfileRegistry();
-            registry[profileKey] = {
-                ...(registry[profileKey] || {}),
-                userName: profileKey,
-                email: cleanEmail
-            };
-            saveState();
-            const resetStatus = document.getElementById('emailResetStatus');
-            if (resetStatus) {
-                if (!cleanEmail) {
-                    resetStatus.textContent = 'Provide your email above to generate a 6-digit password reset code.';
-                    resetStatus.style.color = 'var(--text-muted)';
-                } else if (!isValidEmailAddress(cleanEmail)) {
-                    resetStatus.textContent = 'Enter a valid email address (e.g. name@domain.com).';
-                    resetStatus.style.color = '#ff595e';
-                } else {
-                    resetStatus.textContent = `Recovery email saved for "${profileKey}": ${cleanEmail}`;
-                    resetStatus.style.color = 'var(--accent)';
-                }
-            }
-        }
-
-        function generateResetCode() {
-            const codeNum = Math.floor(100000 + Math.random() * 900000);
-            return String(codeNum);
-        }
-
-        async function sendPasswordResetEmail() {
-            playSfx('chime');
-            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
-            const profileKey = resolveProfileKey(inputKey);
-            const emailInput = document.getElementById('profileEmailInput');
-            const resetCodeInput = document.getElementById('resetCodeInput');
-            const resetStatus = document.getElementById('emailResetStatus');
-            const existing = getActiveProfileRecord(profileKey);
-            const targetEmail = ((emailInput?.value || existing?.email || '').trim());
-
-            if (!targetEmail || !isValidEmailAddress(targetEmail)) {
-                if (resetStatus) {
-                    resetStatus.textContent = 'Enter a valid email address first so the reset code can be generated.';
-                    resetStatus.style.color = '#ff595e';
-                }
-                return;
-            }
-
-            const code = generateResetCode();
-            const expiresAt = Date.now() + 15 * 60 * 1000;
-            const registry = getProfileRegistry();
-            registry[profileKey] = {
-                ...(existing || {}),
-                userName: profileKey,
-                email: targetEmail,
-                resetCode: code,
-                resetExpiresAt: expiresAt
-            };
-            appState.userName = profileKey;
-            if (resetCodeInput && !resetCodeInput.value.trim()) {
-                resetCodeInput.value = code;
-            }
-            saveState();
-
-            let webhookSent = false;
-            if (RESET_EMAIL_WEBHOOK_URL) {
-                try {
-                    const resp = await fetch(RESET_EMAIL_WEBHOOK_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            to: targetEmail,
-                            profile: profileKey,
-                            code,
-                            expiresAt
-                        })
-                    });
-                    webhookSent = resp.ok;
-                } catch (_) {
-                    webhookSent = false;
-                }
-            }
-
-            const subject = encodeURIComponent(`vorTechS WAVE Password Reset Code (${profileKey})`);
-            const body = encodeURIComponent(
-                `Profile: ${profileKey}\nPassword Reset Code: ${code}\nExpires in: 15 minutes\n\nEnter this 6-digit code in vorTechS WAVE along with your new password.`
-            );
-            const mailtoUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${subject}&body=${body}`;
-
-            try {
-                const anchor = document.createElement('a');
-                anchor.href = mailtoUrl;
-                anchor.style.display = 'none';
-                document.body.appendChild(anchor);
-                anchor.click();
-                document.body.removeChild(anchor);
-            } catch (_) {}
-
-            if (resetStatus) {
-                resetStatus.textContent = webhookSent
-                    ? `Reset email sent to ${targetEmail} (Code: ${code}, valid 15 min).`
-                    : `Reset Code generated: ${code} (filled into code box, valid 15 min for ${targetEmail}). Enter a new password above and click Save Profile Password.`;
-                resetStatus.style.color = 'var(--accent)';
-            }
-        }
-
         function updateLyricSection(part, val) {
             if (!appState.lyrics || typeof appState.lyrics !== 'object') {
                 appState.lyrics = { hook: '', verse: '', chorus: '' };
@@ -1781,226 +1622,6 @@
             appState.lyrics.verse = document.getElementById('verseInput')?.value || '';
             appState.lyrics.chorus = document.getElementById('chorusInput')?.value || '';
             saveState();
-        }
-
-        function validateProfilePassword(pwd) {
-            const value = String(pwd || '');
-            const hasLetter = /[A-Za-z]/.test(value);
-            const hasNumber = /\d/.test(value);
-            const hasSymbol = /[^A-Za-z0-9]/.test(value);
-            const valid = value.length >= 8 && hasLetter && hasNumber && hasSymbol;
-            return {
-                valid,
-                hasLetter,
-                hasNumber,
-                hasSymbol,
-                message: valid ? 'Valid password (letters, numbers & symbols).' : PASSWORD_RULES_TEXT
-            };
-        }
-
-        async function hashPasswordWithSalt(password, saltHex) {
-            const payload = `${saltHex}:${password}`;
-            if (window.crypto && window.crypto.subtle) {
-                const enc = new TextEncoder();
-                const digest = await window.crypto.subtle.digest('SHA-256', enc.encode(payload));
-                return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-            }
-            let h1 = 0x811c9dc5;
-            let h2 = 0x01000193;
-            for (let i = 0; i < payload.length; i += 1) {
-                const ch = payload.charCodeAt(i);
-                h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
-                h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b) >>> 0;
-            }
-            return `fallback_${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
-        }
-
-        function canUseLocalStorage() {
-            try {
-                const testKey = '__vortechs_ls_test__';
-                window.localStorage.setItem(testKey, '1');
-                window.localStorage.removeItem(testKey);
-                return true;
-            } catch (_) {
-                return false;
-            }
-        }
-
-        function generateSaltHex() {
-            const bytes = new Uint8Array(16);
-            if (window.crypto && window.crypto.getRandomValues) {
-                window.crypto.getRandomValues(bytes);
-            } else {
-                for (let i = 0; i < bytes.length; i += 1) {
-                    bytes[i] = Math.floor(Math.random() * 256);
-                }
-            }
-            return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
-        }
-
-        function getProfileRegistry() {
-            if (!appState.profiles || typeof appState.profiles !== 'object') {
-                appState.profiles = {};
-            }
-            return appState.profiles;
-        }
-
-        function getActiveProfileRecord(key = appState.userName) {
-            const k = resolveProfileKey(key);
-            return getProfileRegistry()[k] || null;
-        }
-
-        async function verifyProfilePassword(record, candidatePwd) {
-            if (!record || !record.passwordHash || !record.passwordSalt) return false;
-            if (!candidatePwd) return false;
-            const computed = await hashPasswordWithSalt(candidatePwd, record.passwordSalt);
-            return computed === record.passwordHash;
-        }
-
-        function handleProfilePasswordInput(val) {
-            const statusEl = document.getElementById('profilePasswordStatus');
-            if (!statusEl) return;
-            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
-            const profileKey = resolveProfileKey(inputKey);
-            const existing = getActiveProfileRecord(profileKey);
-
-            if (appState.profileLocked && existing?.passwordHash) {
-                statusEl.textContent = `Profile "${profileKey}" is locked. Click "Send Reset Code to Email" below to generate a 6-digit code, enter your new password here, and click Save Profile Password.`;
-                statusEl.style.color = '#ffd166';
-                return;
-            }
-
-            if (!val) {
-                statusEl.textContent = existing?.passwordHash
-                    ? `Password set for "${profileKey}". Enter current password or a 6-digit email reset code to change it.`
-                    : PASSWORD_RULES_TEXT;
-                statusEl.style.color = existing?.passwordHash ? 'var(--accent)' : 'var(--text-muted)';
-                return;
-            }
-
-            const res = validateProfilePassword(val);
-            statusEl.textContent = res.message;
-            statusEl.style.color = res.valid ? 'var(--accent)' : 'var(--text-muted)';
-        }
-
-        async function toggleProfileLock() {
-            playSfx('click');
-            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
-            const profileKey = resolveProfileKey(inputKey);
-            const existing = getActiveProfileRecord(profileKey);
-            const statusEl = document.getElementById('profilePasswordStatus');
-            const pwdInput = document.getElementById('profilePasswordInput');
-
-            if (!existing?.passwordHash) {
-                if (statusEl) {
-                    statusEl.textContent = `Set a password for "${profileKey}" before locking the profile.`;
-                    statusEl.style.color = '#ff595e';
-                }
-                return;
-            }
-
-            if (!appState.profileLocked) {
-                appState.profileLocked = true;
-                if (pwdInput) pwdInput.value = '';
-                saveState();
-                return;
-            }
-
-            const candidate = pwdInput?.value || '';
-            const ok = await verifyProfilePassword(existing, candidate);
-            if (!ok) {
-                if (statusEl) {
-                    statusEl.textContent = `Don't know the password for "${profileKey}"? Click "Send Reset Code to Email" below, enter the 6-digit code, set a new password above, and click Save Profile Password.`;
-                    statusEl.style.color = '#ff595e';
-                }
-                return;
-            }
-
-            appState.profileLocked = false;
-            if (pwdInput) pwdInput.value = '';
-            saveState();
-            if (statusEl) {
-                statusEl.textContent = `Profile "${profileKey}" unlocked.`;
-                statusEl.style.color = 'var(--accent)';
-            }
-        }
-
-        async function saveProfilePassword() {
-            playSfx('click');
-            const inputKey = ((document.getElementById('userNameInput')?.value || appState.userName || 'C0DA').trim()) || 'C0DA';
-            const profileKey = resolveProfileKey(inputKey);
-            const existing = getActiveProfileRecord(profileKey);
-            const emailVal = ((document.getElementById('profileEmailInput')?.value || existing?.email || '').trim());
-            const currentPwdInput = document.getElementById('currentPasswordInput');
-            const resetCodeInput = document.getElementById('resetCodeInput');
-            const pwdInput = document.getElementById('profilePasswordInput');
-            const statusEl = document.getElementById('profilePasswordStatus');
-            const resetStatusEl = document.getElementById('emailResetStatus');
-            const newPwd = pwdInput?.value || '';
-
-            let resetCodeVerified = false;
-            if (existing?.passwordHash) {
-                const currentPwd = currentPwdInput?.value || '';
-                const enteredCode = (resetCodeInput?.value || '').trim();
-                const verifiedByCurrentPwd = currentPwd ? await verifyProfilePassword(existing, currentPwd) : false;
-
-                if (!verifiedByCurrentPwd) {
-                    if (!enteredCode || !existing.resetCode || enteredCode !== existing.resetCode || Date.now() > (existing.resetExpiresAt || 0)) {
-                        if (statusEl) {
-                            statusEl.textContent = `Password not changed for "${profileKey}". Click "Send Reset Code to Email" first so a 6-digit reset code is generated and filled in.`;
-                            statusEl.style.color = '#ff595e';
-                        }
-                        return;
-                    }
-                    resetCodeVerified = true;
-                }
-            }
-
-            const check = validateProfilePassword(newPwd);
-            if (!check.valid) {
-                if (statusEl) {
-                    statusEl.textContent = check.message;
-                    statusEl.style.color = '#ff595e';
-                }
-                return;
-            }
-
-            const salt = generateSaltHex();
-            const hash = await hashPasswordWithSalt(newPwd, salt);
-            const registry = getProfileRegistry();
-            registry[profileKey] = {
-                ...(existing || {}),
-                userName: profileKey,
-                email: emailVal || existing?.email || '',
-                startDate: appState.startDate,
-                profilePicture: appState.profilePicture || null,
-                passwordSalt: salt,
-                passwordHash: hash,
-                resetCode: null,
-                resetExpiresAt: 0
-            };
-            appState.userName = profileKey;
-            appState.profileLocked = false;
-            if (currentPwdInput) currentPwdInput.value = '';
-            if (resetCodeInput) resetCodeInput.value = '';
-            if (pwdInput) pwdInput.value = '';
-
-            const persisted = saveState();
-            if (statusEl) {
-                if (persisted && canUseLocalStorage()) {
-                    statusEl.textContent = resetCodeVerified
-                        ? `Password reset and unlocked for "${profileKey}".`
-                        : `Password saved for profile "${profileKey}".`;
-                    statusEl.style.color = 'var(--accent)';
-                } else {
-                    statusEl.textContent = `Password set in memory for "${profileKey}", but browser storage blocked saving across refresh. Serve via http://localhost or allow site storage.`;
-                    statusEl.style.color = '#ff595e';
-                }
-            }
-            if (resetStatusEl && resetCodeVerified) {
-                resetStatusEl.textContent = 'Reset code verified and cleared.';
-                resetStatusEl.style.color = 'var(--accent)';
-            }
         }
 
         function getCurrentTidePhase(now = new Date()) {
@@ -3006,10 +2627,8 @@
         }
 
         function normalizeLoadedState() {
-            if (!appState.profiles || typeof appState.profiles !== 'object') {
-                appState.profiles = {};
-            }
-            appState.profileLocked = Boolean(appState.profileLocked);
+            delete appState.profiles;
+            delete appState.profileLocked;
             if (!appState.profilePicture) appState.profilePicture = null;
             if (!appState.userCeilingColors || typeof appState.userCeilingColors !== 'object') {
                 appState.userCeilingColors = {};
@@ -3098,8 +2717,7 @@
 
         function updateUserName(val) {
             playSfx('click');
-            const trimmed = (val || '').trim() || 'C0DA';
-            appState.userName = resolveProfileKey(trimmed);
+            appState.userName = (val || '').trim() || 'C0DA';
             saveState();
         }
 
@@ -3144,40 +2762,6 @@
             const activeKey = appState.userName || 'C0DA';
             const boardTitleEl = document.getElementById('boardSectionTitle');
             if (boardTitleEl) boardTitleEl.textContent = formatBoardHeading(activeKey);
-
-            const existingProfile = getActiveProfileRecord(activeKey);
-            const emailInput = document.getElementById('profileEmailInput');
-            if (emailInput && document.activeElement !== emailInput) {
-                emailInput.value = existing?.email || '';
-            }
-
-            const hasSavedPwd = Boolean(existing?.passwordHash);
-            const currentPwdInput = document.getElementById('currentPasswordInput');
-            const pwdInput = document.getElementById('profilePasswordInput');
-            const pwdStatus = document.getElementById('profilePasswordStatus');
-            const savePwdBtn = document.getElementById('saveProfilePasswordBtn');
-            const lockBtn = document.getElementById('lockProfileBtn');
-
-            if (currentPwdInput) {
-                currentPwdInput.classList.toggle('hidden', !hasSavedPwd || appState.profileLocked);
-            }
-            if (savePwdBtn) {
-                savePwdBtn.disabled = false;
-            }
-            if (lockBtn) {
-                lockBtn.textContent = appState.profileLocked ? 'Unlock Profile' : 'Lock Profile';
-            }
-            if (pwdStatus && pwdInput && !pwdInput.value) {
-                if (appState.profileLocked && hasSavedPwd) {
-                    pwdStatus.textContent = `Profile "${activeKey}" is locked. Click "Send Reset Code to Email" below to generate a 6-digit code, enter your new password above, and click Save Profile Password.`;
-                    pwdStatus.style.color = '#ffd166';
-                } else {
-                    pwdStatus.textContent = hasSavedPwd
-                        ? `Password set for "${activeKey}". Enter current password or a 6-digit email reset code to change it.`
-                        : PASSWORD_RULES_TEXT;
-                    pwdStatus.style.color = hasSavedPwd ? 'var(--accent)' : 'var(--text-muted)';
-                }
-            }
 
             document.getElementById('streakCount').textContent = days;
             document.getElementById('shellCount').textContent = appState.shells;
