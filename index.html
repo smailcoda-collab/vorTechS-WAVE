@@ -6,15 +6,15 @@
     <title>vorTechS WAVE</title>
     <style>
         :root {
-            --bg-deep: #0b132b;
-            --bg-card: #1c2541;
-            --ceiling-bg: linear-gradient(180deg, #0096c7, #0077b6);
-            --reef-bg: linear-gradient(180deg, #023e8a, #03045e);
-            --accent: #00f5d4;
-            --accent-secondary: #70d6ff;
+            --bg-main: #03045e;
+            --bg-card: rgba(255, 255, 255, 0.08);
             --text-main: #ffffff;
-            --text-muted: #a8b2d1;
+            --text-muted: rgba(255, 255, 255, 0.72);
+            --accent: #00f5d4;
+            --accent-secondary: #90e0ef;
             --danger: #ff595e;
+            --reef-bg: #023e8a;
+            --ceiling-bg: linear-gradient(180deg, #0096c7, #023e8a);
         }
 
         * {
@@ -25,68 +25,30 @@
         }
 
         body {
-            background: linear-gradient(160deg, #0077b6 0%, #023e8a 55%, #03045e 100%);
+            background: var(--bg-main);
             color: var(--text-main);
             min-height: 100vh;
-            padding-bottom: 40px;
-            overflow-x: hidden;
+            padding-bottom: 48px;
         }
 
         .hidden {
             display: none !important;
         }
 
-        #swimmerSearchSection,
-        .search-card {
-            display: none !important;
-        }
-
-        #swimmerSearchSection.is-swimming-visible,
-        .search-card.is-swimming-visible {
-            display: block !important;
-        }
-
-        .lock-screen-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(5, 11, 28, 0.96);
-            backdrop-filter: blur(8px);
-            z-index: 3000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .lock-screen-card {
-            width: 100%;
-            max-width: 440px;
-            background: var(--bg-card);
-            border: 2px solid var(--accent);
-            border-radius: 14px;
-            padding: 20px;
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
         .ceiling {
-            position: relative;
             background: var(--ceiling-bg);
             padding: 16px 20px;
-            border-bottom-left-radius: 18px;
-            border-bottom-right-radius: 18px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
-            transition: background 0.45s ease;
-            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
         .ceiling-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             flex-wrap: wrap;
         }
 
@@ -111,101 +73,108 @@
         }
 
         .profile-avatar-img {
-            width: 38px;
-            height: 38px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             object-fit: cover;
-            border: 2px solid var(--accent);
-            background: rgba(0, 0, 0, 0.35);
             cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.45);
         }
 
         .profile-avatar-fallback {
-            width: 38px;
-            height: 38px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
+            background: rgba(0, 0, 0, 0.3);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 0, 0, 0.35);
-            border: 2px solid rgba(255, 255, 255, 0.25);
-            font-size: 1.15rem;
+            font-size: 1.2rem;
             cursor: pointer;
         }
 
         .profile-avatar-sm {
-            width: 34px;
-            height: 34px;
+            width: 32px;
+            height: 32px;
             font-size: 1rem;
-            flex-shrink: 0;
         }
 
         .profile-avatar-lg {
             width: 56px;
             height: 56px;
-            font-size: 1.5rem;
-            flex-shrink: 0;
+            font-size: 1.7rem;
         }
 
         .expanded-avatar-img {
-            width: 240px;
-            height: 240px;
-            max-width: 100%;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 3px solid var(--accent);
-            background: rgba(0, 0, 0, 0.35);
-            align-self: center;
+            width: 100%;
+            max-height: 260px;
+            object-fit: contain;
+            border-radius: 10px;
         }
 
         .expanded-avatar-fallback {
-            width: 160px;
-            height: 160px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, 0.35);
-            border: 3px solid var(--accent);
-            font-size: 4.5rem;
-            align-self: center;
+            font-size: 4rem;
+            text-align: center;
+            padding: 20px;
         }
 
         .profile-card-bar {
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-bottom: 10px;
-            padding: 10px;
-            border-radius: 10px;
-            background: rgba(0, 0, 0, 0.22);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 12px;
+            flex-wrap: wrap;
         }
 
         .profile-card-controls {
             flex: 1;
+            min-width: 200px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
 
         .profile-pic-actions {
             display: flex;
             gap: 8px;
+            flex-wrap: wrap;
         }
 
         .profile-pic-btn {
+            width: auto;
             margin-top: 0;
-            padding: 7px 10px;
+            padding: 6px 10px;
             font-size: 0.78rem;
+        }
+
+        .lock-screen-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 4, 94, 0.96);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            padding: 20px;
+        }
+
+        .lock-screen-card {
+            width: 100%;
+            max-width: 380px;
+            background: #0b132b;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
 
         .auth-panel {
             margin-bottom: 12px;
-            padding: 12px;
+            padding: 10px 12px;
             border-radius: 10px;
             background: rgba(0, 0, 0, 0.25);
-            border: 1px solid rgba(255, 255, 255, 0.1);
             display: flex;
             flex-direction: column;
             gap: 8px;
@@ -215,6 +184,7 @@
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
+            align-items: center;
         }
 
         .auth-status {
@@ -225,7 +195,7 @@
         .reset-link-box {
             padding: 8px 10px;
             border-radius: 8px;
-            background: rgba(0, 245, 212, 0.1);
+            background: rgba(0, 245, 212, 0.12);
             border: 1px solid rgba(0, 245, 212, 0.35);
             font-size: 0.78rem;
             word-break: break-all;
@@ -1167,6 +1137,8 @@
     </style>
 </head>
 <body>
+    <audio id="fallbackWaveAudio" loop preload="auto"></audio>
+
     <header id="appCeiling" class="ceiling">
         <div class="ceiling-top">
             <div class="brand-group">
@@ -1186,7 +1158,7 @@
                 <div class="audio-wrapper">
                     <button type="button" id="audioToggleBtn" class="ice-btn secondary" onclick="toggleAudio()">Audio: Off</button>
                     <button type="button" id="testToneBtn" class="ice-btn secondary" onclick="playTestTone()">Test Tone</button>
-                    <input type="range" id="volumeSlider" class="audio-slider" min="0" max="1" step="0.05" value="0.55" oninput="updateVolume(this.value)">
+                    <input type="range" id="volumeSlider" class="audio-slider" min="0" max="1" step="0.05" value="0.65" oninput="updateVolume(this.value)">
                 </div>
                 <button type="button" id="visitorToggleBtn" class="ice-btn secondary" onclick="toggleVisitorMode()">Swimming</button>
                 <button type="button" id="lockToggleBtn" class="ice-btn secondary" onclick="toggleAccountLock()">Lock</button>
@@ -1215,7 +1187,7 @@
     <main class="container">
         <section id="swimmerSearchSection" class="card search-card hidden">
             <h2>Find a Swimmer</h2>
-            <p class="card-helper-text">Search a swimmer username and open their ceiling to preview.</p>
+            <p class="card-helper-text">Local session swimmer preview (click result card to preview sample board notes).</p>
             <div class="breaker-row search-spacing">
                 <input type="text" id="profileSearchInput" class="sticky-input breaker-input" placeholder="Search swimmer (e.g. beta_surfer1)..." onkeydown="handleProfileSearchKey(event)">
                 <button type="button" id="profileSearchBtn" class="action-btn primary inline-action-btn" onclick="runProfileSearch()">Search</button>
@@ -1228,7 +1200,7 @@
                     <div>
                         <div><strong id="profileResultUsername"></strong> — <span id="profileResultSwimming"></span></div>
                         <div class="profile-result-meta">Start Date: <span id="profileResultStartDate"></span> • ID: <span id="profileResultId"></span></div>
-                        <div id="profileResultActionHint" class="profile-result-hint">Click to view ceiling</div>
+                        <div id="profileResultActionHint" class="profile-result-hint">Click to load preview board</div>
                     </div>
                 </div>
             </div>
@@ -1254,18 +1226,17 @@
             </div>
 
             <div class="auth-panel">
-                <div class="lyric-label">Account Password &amp; Lock Controls</div>
+                <div class="lyric-label">Local Screen Lock &amp; Reset Token</div>
                 <div class="auth-row">
                     <input type="password" id="newPasswordInput" class="sticky-input breaker-input" placeholder="Set or change password (min 4 chars)..." onkeydown="handleNewPasswordKey(event)">
                     <button type="button" class="action-btn primary inline-action-btn" onclick="saveAccountPassword()">Set Password</button>
                     <button type="button" class="action-btn secondary inline-action-btn" onclick="toggleAccountLock()">Lock Account</button>
                 </div>
                 <div class="auth-row">
-                    <input type="email" id="recoveryEmailInput" class="sticky-input breaker-input" placeholder="Recovery email for reset link..." onchange="updateRecoveryEmail(this.value)">
-                    <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Send Reset Link</button>
-                    <button type="button" class="action-btn secondary inline-action-btn" onclick="resetPasswordAndUnlock()">Clear Password</button>
+                    <input type="email" id="recoveryEmailInput" class="sticky-input breaker-input" placeholder="Recovery email for reset token..." onchange="updateRecoveryEmail(this.value)">
+                    <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Generate Reset Link</button>
                 </div>
-                <div id="accountSecurityBadge" class="auth-status">Password: Not Set | Account: Unlocked</div>
+                <div id="accountSecurityBadge" class="auth-status">Password: Not Set | Screen: Unlocked</div>
                 <div id="authStatusText" class="auth-status">Ready.</div>
                 <div id="generatedResetLinkBox" class="reset-link-box hidden"></div>
             </div>
@@ -1304,13 +1275,13 @@
 
         <section class="card">
             <h2>Ocean Proverb <button type="button" class="proverb-btn" onclick="rotateProverb()">New Proverb</button></h2>
-            <p id="proverbText" class="proverb-text">"The heavy swell cannot disturb the deep abyss." — Ocean Proverb</p>
+            <p id="proverbText" class="proverb-text">"Low tide isn't empty water—it's the sea pulling back its breath before the next push."</p>
         </section>
 
         <section class="card">
             <h2 id="boardSectionTitle">C0DA's BOARD</h2>
             <div id="remoteCeilingBanner" class="remote-ceiling-banner hidden">
-                <div><strong>vorTechS-WAVE CEILING:</strong> <span id="remoteCeilingTitle"></span></div>
+                <div><strong>vorTechS-WAVE PREVIEW BOARD:</strong> <span id="remoteCeilingTitle"></span></div>
                 <button type="button" id="exitRemoteCeilingBtn" class="ice-btn secondary" onclick="exitRemoteCeiling()">Back to My Ceiling</button>
             </div>
 
@@ -1487,9 +1458,8 @@
             <input type="password" id="lockScreenPasswordInput" class="sticky-input" placeholder="Enter password..." onkeydown="handleLockScreenKey(event)">
             <div class="auth-row">
                 <button type="button" class="action-btn primary flex-one" onclick="unlockAccountWithPassword()">Unlock Account</button>
-                <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Send Reset Link</button>
+                <button type="button" class="action-btn secondary inline-action-btn" onclick="sendPasswordResetLink()">Generate Reset Link</button>
             </div>
-            <button type="button" class="action-btn secondary" onclick="resetPasswordAndUnlock()">Reset Password &amp; Force Unlock</button>
             <div id="lockScreenStatus" class="auth-status"></div>
             <div id="lockScreenResetBox" class="reset-link-box hidden"></div>
         </div>
@@ -1552,20 +1522,27 @@
         ].join(' ');
 
         const PROVERBS = [
-            '"The heavy swell cannot disturb the deep abyss." — Ocean Proverb',
-            '"Steady tides carve smooth stones over time." — Ocean Proverb',
-            '"Float with the current when the pull gets strong." — Ocean Proverb',
-            '"Every low tide sets up the next rising wave." — Ocean Proverb',
-            '"Strength does not come from physical capacity. It comes from an indomitable will." — Mahatma Gandhi',
-            '"You must be the change you wish to see in the world." — Mahatma Gandhi',
-            '"Continuous improvement is better than delayed perfection." — Mark Twain',
-            '"The secret of getting ahead is getting started." — Mark Twain',
-            '"Life is like riding a bicycle. To keep your balance, you must keep moving." — Albert Einstein',
-            '"In the middle of difficulty lies opportunity." — Albert Einstein',
-            '"However difficult life may seem, there is always something you can do and succeed at." — Stephen Hawking',
-            '"Look up at the stars and not down at your feet." — Stephen Hawking',
-            '"That\'s one small step for [a] man, one giant leap for mankind." — Neil Armstrong',
-            '"Mystery creates wonder and wonder is the basis of man\'s desire to understand." — Neil Armstrong'
+            '"Low tide isn\'t empty water—it\'s the sea pulling back its breath before the next push."',
+            '"Even the slowest ebb still answers the moon; you don\'t have to rush the turn to move."',
+            '"A wave breaks on the sand so the next swell can carry the line further in."',
+            '"Surface chop can kick up whitecaps all afternoon while the deep water underneath stays still."',
+            '"The ocean doesn\'t argue with wind; it absorbs the weight and keeps its depth."',
+            '"You don\'t need glass-flat water to stay afloat—you just need enough buoyancy to ride the roll."',
+            '"Fight a rip current dead-on and you burn out; angle across the pull and let the water work with you."',
+            '"A loose rudder wanders in a straight breeze; a steady hand holds the line when gusts hit."',
+            '"Read the set before you paddle out—timing beats brute force every time."',
+            '"Every squall looks permanent while rain is hitting your face, right up until the sky clears behind it."',
+            '"Batten down the loose gear before the blow hits so you aren\'t fixing latches in the spray."',
+            '"Rough water tests your trim, not your worth as a sailor."',
+            '"A harbor isn\'t a sign of weakness—it\'s where a hull rests so it can take another crossing."',
+            '"Sand shifts under every breaker, but the bedrock under the bay stays put."',
+            '"You can\'t control the bar outside the inlet, only how cleanly you line up your entry."',
+            '"Salt dries on the skin after the swim, leaving proof you actually got in the water."',
+            '"Drift happens quietly when you stop checking your bearings; a quick sight brings you back on line."',
+            '"Long crossings are won one stroke at a time, not by staring at the far horizon."',
+            '"A groundswell travels hundreds of miles before you ever feel it lift your board."',
+            '"Don\'t waste your energy cursing the last set—eyes up for the clean one forming outside."',
+            '"When the deck feels soaked and heavy, dump the excess weight and keep your eyes on the heading."'
         ];
 
         const TROPHIES = [
@@ -1660,10 +1637,12 @@
         let finnRequestInFlight = false;
         let pendingNoteImage = null;
         let isVisitorMode = false;
+        let viewingPreviewSwimmer = null;
         let audioEnabled = false;
-        let audioVolume = 0.55;
+        let audioVolume = 0.65;
         let audioCtx = null;
         let oceanNodes = null;
+        let fallbackWaveUrl = null;
         let breathTimer = null;
         let breathRunning = false;
         let simonSeq = [];
@@ -1674,6 +1653,48 @@
         let activeResetToken = null;
         let authStatusMessage = 'Ready.';
         let latestGeneratedResetLink = '';
+
+        function buildSwimmerPreviewNotes(swimmerName) {
+            const clean = String(swimmerName || 'beta_surfer1').trim() || 'beta_surfer1';
+            return [
+                {
+                    id: `preview-${clean}-1`,
+                    text: `Clean morning session at dawn tide. Kept my head up when the set got choppy.`,
+                    author: clean,
+                    emoji: '🏄',
+                    color: '#ffd166',
+                    image: null,
+                    x: 14,
+                    y: 14,
+                    zIndex: 11,
+                    createdAt: 'Preview'
+                },
+                {
+                    id: `preview-${clean}-2`,
+                    text: `Stepped back from noise for 20 minutes and let the swell pass.`,
+                    author: clean,
+                    emoji: '🌊',
+                    color: '#06d6a0',
+                    image: null,
+                    x: 212,
+                    y: 14,
+                    zIndex: 12,
+                    createdAt: 'Preview'
+                },
+                {
+                    id: `preview-${clean}-3`,
+                    text: `Local preview board — no live multi-user database connected yet.`,
+                    author: clean,
+                    emoji: '🐚',
+                    color: '#70d6ff',
+                    image: null,
+                    x: 410,
+                    y: 14,
+                    zIndex: 13,
+                    createdAt: 'Preview'
+                }
+            ];
+        }
 
         function setAudioDebugText(msg) {
             const el = document.getElementById('audioDebugLabel');
@@ -1753,7 +1774,7 @@
             appState.passwordSalt = salt;
             appState.passwordHash = hash;
             if (input) input.value = '';
-            authStatusMessage = 'Password saved. Click Lock or Lock Account to lock.';
+            authStatusMessage = 'Password saved locally in browser storage. Click Lock Account to lock screen.';
             saveState();
         }
 
@@ -1768,14 +1789,14 @@
             playSfx('click');
             if (!appState.accountLocked) {
                 if (!appState.passwordHash) {
-                    authStatusMessage = 'Set a password (4+ chars) first, then click Lock.';
+                    authStatusMessage = 'Set a password (4+ chars) first, then click Lock Account.';
                     renderSecurityUI();
                     document.getElementById('newPasswordInput')?.focus();
                     return;
                 }
                 activeDrag = null;
                 appState.accountLocked = true;
-                authStatusMessage = 'Account locked.';
+                authStatusMessage = 'Screen locked.';
                 saveState();
                 setTimeout(() => {
                     document.getElementById('lockScreenPasswordInput')?.focus();
@@ -1794,7 +1815,7 @@
             if (!appState.passwordHash) {
                 appState.accountLocked = false;
                 if (input) input.value = '';
-                authStatusMessage = 'Account unlocked.';
+                authStatusMessage = 'Unlocked.';
                 saveState();
                 return;
             }
@@ -1807,7 +1828,7 @@
                 authStatusMessage = 'Unlocked.';
                 saveState();
             } else if (statusEl) {
-                statusEl.textContent = 'Wrong password. Try again, send a reset link, or click Reset Password & Force Unlock.';
+                statusEl.textContent = 'Incorrect password.';
             }
         }
 
@@ -1816,25 +1837,6 @@
                 e.preventDefault();
                 unlockAccountWithPassword();
             }
-        }
-
-        function resetPasswordAndUnlock() {
-            appState.passwordHash = null;
-            appState.passwordSalt = null;
-            appState.accountLocked = false;
-            appState.resetTokenHash = null;
-            appState.resetTokenExpiresAt = 0;
-            activeResetToken = null;
-            latestGeneratedResetLink = '';
-
-            ['newPasswordInput', 'lockScreenPasswordInput', 'resetModalNewPassword'].forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.value = '';
-            });
-
-            closeResetModal();
-            authStatusMessage = 'Password cleared and account unlocked.';
-            saveState();
         }
 
         function updateRecoveryEmail(val) {
@@ -1863,7 +1865,7 @@
             appState.resetTokenExpiresAt = Date.now() + 15 * 60 * 1000;
             activeResetToken = rawToken;
             latestGeneratedResetLink = buildResetLinkForToken(rawToken);
-            authStatusMessage = `Reset link generated for ${email} (valid 15 min).`;
+            authStatusMessage = `Reset URL generated for ${email} (no backend email sender in local HTML; open the #reset-token URL to reset).`;
             saveState();
         }
 
@@ -1893,7 +1895,7 @@
                 return;
             }
             if (!appState.resetTokenHash || Date.now() > (appState.resetTokenExpiresAt || 0)) {
-                if (statusEl) statusEl.textContent = 'Reset link expired or missing. Send a new reset link.';
+                if (statusEl) statusEl.textContent = 'Reset token expired or missing. Generate a new reset link.';
                 return;
             }
             const tokenHash = await deriveHash(activeResetToken || '', 'vortechs-reset');
@@ -1910,7 +1912,7 @@
             appState.resetTokenExpiresAt = 0;
             activeResetToken = null;
             latestGeneratedResetLink = '';
-            authStatusMessage = 'Password reset and account unlocked.';
+            authStatusMessage = 'Password updated and screen unlocked.';
             closeResetModal();
             saveState();
         }
@@ -1939,12 +1941,7 @@
                 return;
             }
             box.classList.remove('hidden');
-            box.innerHTML = `
-                <div><strong>Reset Link:</strong> ${escapeHtml(latestGeneratedResetLink)}</div>
-                <div class="auth-row" style="margin-top:6px;">
-                    <button type="button" class="action-btn primary inline-action-btn" onclick="openResetModalWithToken(activeResetToken || '')">Open Reset Form</button>
-                </div>
-            `;
+            box.innerHTML = `<div><strong>Generated Reset URL:</strong> ${escapeHtml(latestGeneratedResetLink)}</div>`;
         }
 
         function renderSecurityUI() {
@@ -1960,7 +1957,7 @@
 
             const badge = document.getElementById('accountSecurityBadge');
             if (badge) {
-                badge.textContent = `Password: ${hasPwd ? 'Set' : 'Not Set'} | Account: ${locked ? 'Locked' : 'Unlocked'}`;
+                badge.textContent = `Password: ${hasPwd ? 'Set' : 'Not Set'} | Screen: ${locked ? 'Locked' : 'Unlocked'}`;
             }
 
             const statusEl = document.getElementById('authStatusText');
@@ -2001,119 +1998,183 @@
             if (badge) badge.textContent = phase.label;
         }
 
+        function buildWaveWavBlobUrl(seconds = 6, sampleRate = 22050) {
+            const numSamples = seconds * sampleRate;
+            const dataBytes = numSamples * 2;
+            const buffer = new ArrayBuffer(44 + dataBytes);
+            const view = new DataView(buffer);
+
+            const writeStr = (offset, s) => {
+                for (let i = 0; i < s.length; i += 1) view.setUint8(offset + i, s.charCodeAt(i));
+            };
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + dataBytes, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, dataBytes, true);
+
+            let lp = 0;
+            for (let i = 0; i < numSamples; i += 1) {
+                const t = i / sampleRate;
+                const swell = 0.5 + 0.5 * Math.sin(2 * Math.PI * 0.16 * t);
+                const white = Math.random() * 2 - 1;
+                lp = (lp + (0.04 + 0.14 * swell) * white) / (1.04 + 0.14 * swell);
+                const sample = Math.max(-1, Math.min(1, lp * 4.5 * (0.35 + 0.65 * swell)));
+                view.setInt16(44 + i * 2, sample * 32767, true);
+            }
+
+            return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+        }
+
+        async function startFallbackWaveElement() {
+            const el = document.getElementById('fallbackWaveAudio');
+            if (!el) return false;
+            try {
+                if (!fallbackWaveUrl) {
+                    fallbackWaveUrl = buildWaveWavBlobUrl(6, 22050);
+                }
+                if (el.src !== fallbackWaveUrl) {
+                    el.src = fallbackWaveUrl;
+                }
+                el.muted = false;
+                el.volume = Math.max(0, Math.min(1, audioVolume));
+                await el.play();
+                setAudioDebugText(`Beach Audio: On (HTML5 WAV, vol ${Math.round(audioVolume * 100)}%)`);
+                return true;
+            } catch (err) {
+                setAudioDebugText(`Beach Audio Blocked: ${err.message || err}`);
+                return false;
+            }
+        }
+
+        function stopFallbackWaveElement() {
+            const el = document.getElementById('fallbackWaveAudio');
+            if (!el) return;
+            try {
+                el.pause();
+            } catch (_) {}
+        }
+
         async function ensureAudioContext() {
             try {
                 if (!audioCtx) {
                     const Ctx = window.AudioContext || window.webkitAudioContext;
-                    if (!Ctx) {
-                        setAudioDebugText('Beach Audio: Web Audio unsupported');
-                        return null;
-                    }
+                    if (!Ctx) return null;
                     audioCtx = new Ctx();
                 }
-                if (audioCtx.state === 'suspended') {
+                if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
                     await audioCtx.resume();
                 }
-                setAudioDebugText(`Beach Audio: ${audioEnabled ? 'On' : 'Off'} (${audioCtx.state})`);
                 return audioCtx;
-            } catch (err) {
-                setAudioDebugText(`Beach Audio Error: ${err.message || err}`);
+            } catch (_) {
                 return null;
             }
         }
 
         function computeWaveGainValue() {
-            return audioVolume <= 0.001 ? 0 : Math.min(0.9, audioVolume * 0.8);
+            return audioVolume <= 0.001 ? 0 : Math.min(0.95, audioVolume * 0.85);
         }
 
         async function startOceanAmbience() {
             const ctx = await ensureAudioContext();
-            if (!ctx) return;
-            if (oceanNodes) {
-                oceanNodes.masterWaveGain.gain.setTargetAtTime(computeWaveGainValue(), ctx.currentTime, 0.05);
-                return;
-            }
-            try {
-                const bufferSize = ctx.sampleRate * 5;
-                const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-                const data = noiseBuffer.getChannelData(0);
-                let lastOut = 0;
-                for (let i = 0; i < bufferSize; i += 1) {
-                    const white = Math.random() * 2 - 1;
-                    data[i] = (lastOut + 0.04 * white) / 1.04;
-                    lastOut = data[i];
-                    data[i] *= 3.5;
+            if (ctx && ctx.state === 'running') {
+                stopFallbackWaveElement();
+                if (oceanNodes) {
+                    oceanNodes.masterWaveGain.gain.setTargetAtTime(computeWaveGainValue(), ctx.currentTime, 0.05);
+                    setAudioDebugText(`Beach Audio: On (${ctx.state}, vol ${Math.round(audioVolume * 100)}%)`);
+                    return;
                 }
+                try {
+                    const bufferSize = ctx.sampleRate * 5;
+                    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                    const data = noiseBuffer.getChannelData(0);
+                    let lastOut = 0;
+                    for (let i = 0; i < bufferSize; i += 1) {
+                        const white = Math.random() * 2 - 1;
+                        data[i] = (lastOut + 0.04 * white) / 1.04;
+                        lastOut = data[i];
+                        data[i] *= 3.8;
+                    }
 
-                const noiseSource = ctx.createBufferSource();
-                noiseSource.buffer = noiseBuffer;
-                noiseSource.loop = true;
+                    const noiseSource = ctx.createBufferSource();
+                    noiseSource.buffer = noiseBuffer;
+                    noiseSource.loop = true;
 
-                const filter = ctx.createBiquadFilter();
-                filter.type = 'lowpass';
-                filter.frequency.value = 680;
-                filter.Q.value = 0.5;
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 720;
+                    filter.Q.value = 0.5;
 
-                const lfo = ctx.createOscillator();
-                lfo.type = 'sine';
-                lfo.frequency.value = 0.16;
+                    const lfo = ctx.createOscillator();
+                    lfo.type = 'sine';
+                    lfo.frequency.value = 0.16;
 
-                const lfoGain = ctx.createGain();
-                lfoGain.gain.value = 320;
+                    const lfoGain = ctx.createGain();
+                    lfoGain.gain.value = 340;
 
-                const masterWaveGain = ctx.createGain();
-                masterWaveGain.gain.setValueAtTime(computeWaveGainValue(), ctx.currentTime);
+                    const masterWaveGain = ctx.createGain();
+                    masterWaveGain.gain.setValueAtTime(computeWaveGainValue(), ctx.currentTime);
 
-                lfo.connect(lfoGain);
-                lfoGain.connect(filter.frequency);
-                noiseSource.connect(filter);
-                filter.connect(masterWaveGain);
-                masterWaveGain.connect(ctx.destination);
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(filter.frequency);
+                    noiseSource.connect(filter);
+                    filter.connect(masterWaveGain);
+                    masterWaveGain.connect(ctx.destination);
 
-                noiseSource.start();
-                lfo.start();
+                    noiseSource.start();
+                    lfo.start();
 
-                oceanNodes = { noiseSource, lfo, masterWaveGain };
-                setAudioDebugText(`Beach Audio: On (${ctx.state}, vol ${Math.round(audioVolume * 100)}%)`);
-            } catch (err) {
-                setAudioDebugText(`Beach Audio Error: ${err.message || err}`);
+                    oceanNodes = { noiseSource, lfo, masterWaveGain };
+                    setAudioDebugText(`Beach Audio: On (${ctx.state}, vol ${Math.round(audioVolume * 100)}%)`);
+                    return;
+                } catch (_) {}
             }
+
+            await startFallbackWaveElement();
         }
 
         function stopOceanAmbience() {
-            if (!oceanNodes) {
-                setAudioDebugText('Beach Audio: Off');
-                return;
+            stopFallbackWaveElement();
+            if (oceanNodes) {
+                try {
+                    oceanNodes.noiseSource.stop();
+                    oceanNodes.lfo.stop();
+                    oceanNodes.noiseSource.disconnect();
+                    oceanNodes.lfo.disconnect();
+                    oceanNodes.masterWaveGain.disconnect();
+                } catch (_) {}
+                oceanNodes = null;
             }
-            try {
-                oceanNodes.noiseSource.stop();
-                oceanNodes.lfo.stop();
-                oceanNodes.noiseSource.disconnect();
-                oceanNodes.lfo.disconnect();
-                oceanNodes.masterWaveGain.disconnect();
-            } catch (_) {}
-            oceanNodes = null;
             setAudioDebugText('Beach Audio: Off');
         }
 
         async function playTestTone() {
             const ctx = await ensureAudioContext();
-            if (!ctx) return;
-            try {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-                gain.gain.setValueAtTime(Math.max(0.08, Math.min(0.4, audioVolume * 0.4)), ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.36);
-                setAudioDebugText(`Test Tone Played (${ctx.state})`);
-            } catch (err) {
-                setAudioDebugText(`Test Tone Error: ${err.message || err}`);
+            if (ctx && ctx.state === 'running') {
+                try {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+                    gain.gain.setValueAtTime(Math.max(0.15, Math.min(0.55, audioVolume * 0.5)), ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.36);
+                    setAudioDebugText(`Test Tone Fired (${ctx.state})`);
+                    return;
+                } catch (_) {}
             }
+            await startFallbackWaveElement();
         }
 
         function playSfx(type) {
@@ -2127,7 +2188,7 @@
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start();
-                osc.stop(audioCtx.currentTime + 0.08);
+                osc.stop(ctx.currentTime + 0.08);
             } catch (_) {}
         }
 
@@ -2144,12 +2205,13 @@
 
         function updateVolume(val) {
             const parsed = parseFloat(val);
-            audioVolume = Number.isNaN(parsed) ? 0.55 : parsed;
+            audioVolume = Number.isNaN(parsed) ? 0.65 : parsed;
             if (oceanNodes && oceanNodes.masterWaveGain && audioCtx) {
                 oceanNodes.masterWaveGain.gain.setTargetAtTime(computeWaveGainValue(), audioCtx.currentTime, 0.05);
             }
-            if (audioEnabled && audioCtx) {
-                setAudioDebugText(`Beach Audio: On (${audioCtx.state}, vol ${Math.round(audioVolume * 100)}%)`);
+            const fallbackEl = document.getElementById('fallbackWaveAudio');
+            if (fallbackEl) {
+                fallbackEl.volume = Math.max(0, Math.min(1, audioVolume));
             }
         }
 
@@ -2171,6 +2233,9 @@
             }
             if (btn) {
                 btn.textContent = isVisitorMode ? 'My Tide' : 'Swimming';
+            }
+            if (!isVisitorMode && viewingPreviewSwimmer) {
+                exitRemoteCeiling();
             }
         }
 
@@ -2476,11 +2541,11 @@
             };
         }
 
-        function ensureBoardHeightForNotes() {
+        function ensureBoardHeightForNotes(notesList = appState.notes) {
             const boardEl = document.getElementById('stickyBoard');
             if (!boardEl) return;
             let maxBottom = 320;
-            appState.notes.forEach((n, idx) => {
+            notesList.forEach((n, idx) => {
                 const pos = (typeof n.x === 'number' && typeof n.y === 'number')
                     ? { x: n.x, y: n.y }
                     : computeDefaultNotePosition(idx);
@@ -2496,7 +2561,8 @@
 
             const noteEl = event.currentTarget;
             const boardEl = document.getElementById('stickyBoard');
-            const noteObj = appState.notes.find((n) => String(n.id) === String(noteId));
+            const activeNotes = viewingPreviewSwimmer ? viewingPreviewSwimmer.notes : appState.notes;
+            const noteObj = activeNotes.find((n) => String(n.id) === String(noteId));
             if (!noteEl || !boardEl || !noteObj) return;
 
             const boardRect = boardEl.getBoundingClientRect();
@@ -2562,8 +2628,10 @@
             if (isAccountLocked()) return;
 
             if (finished.moved) {
-                ensureBoardHeightForNotes();
-                saveState();
+                ensureBoardHeightForNotes(viewingPreviewSwimmer ? viewingPreviewSwimmer.notes : appState.notes);
+                if (!viewingPreviewSwimmer) {
+                    saveState();
+                }
             } else {
                 openNoteModal(finished.noteId);
             }
@@ -2571,6 +2639,9 @@
 
         function addStickyNote() {
             if (isAccountLocked()) return;
+            if (viewingPreviewSwimmer) {
+                exitRemoteCeiling();
+            }
             playSfx('chime');
             const input = document.getElementById('stickyInput');
             const authorInput = document.getElementById('stickyAuthorInput');
@@ -2608,13 +2679,19 @@
         function deleteStickyNote(id, event) {
             if (isAccountLocked()) return;
             if (event) event.stopPropagation();
+            if (viewingPreviewSwimmer) {
+                viewingPreviewSwimmer.notes = viewingPreviewSwimmer.notes.filter((n) => String(n.id) !== String(id));
+                renderUI();
+                return;
+            }
             appState.notes = appState.notes.filter((n) => String(n.id) !== String(id));
             saveState();
         }
 
         function openNoteModal(noteId) {
             if (isAccountLocked()) return;
-            const note = appState.notes.find((n) => String(n.id) === String(noteId));
+            const activeNotes = viewingPreviewSwimmer ? viewingPreviewSwimmer.notes : appState.notes;
+            const note = activeNotes.find((n) => String(n.id) === String(noteId));
             if (!note) return;
             const overlay = document.getElementById('noteModalOverlay');
             const emojiEl = document.getElementById('expandedEmoji');
@@ -2933,7 +3010,7 @@
                 aquarium: 'lockerAquariumView',
                 locker: 'lockerBoxView',
                 trophies: 'lockerTrophiesView',
-                boredbreakers: 'lockerBoredBreakersView'
+                boredbreakers: 'lockerBoredbreakersView'
             };
             Object.entries(views).forEach(([key, id]) => {
                 document.getElementById(id)?.classList.toggle('hidden', key !== tab);
@@ -3016,21 +3093,17 @@
 
         function runProfileSearch() {
             if (isAccountLocked()) return;
-            const query = (document.getElementById('profileSearchInput')?.value || '').trim().toLowerCase();
+            const rawInput = (document.getElementById('profileSearchInput')?.value || '').trim();
+            const query = (rawInput || 'beta_surfer1').toLowerCase();
             const status = document.getElementById('profileSearchStatus');
             const card = document.getElementById('profileResultCard');
-            if (!query) {
-                if (status) status.textContent = 'Enter a swimmer name to search.';
-                if (card) card.classList.add('hidden');
-                return;
-            }
             document.getElementById('profileResultUsername').textContent = query;
-            document.getElementById('profileResultSwimming').textContent = 'Active Swimmer';
+            document.getElementById('profileResultSwimming').textContent = 'Preview Swimmer';
             document.getElementById('profileResultStartDate').textContent = appState.startDate;
-            document.getElementById('profileResultId').textContent = 'LOCAL-SWIM';
-            document.getElementById('profileResultActionHint').textContent = 'Local session preview ready';
-            applyAvatarSlot('searchResultAvatarImg', 'searchResultAvatarFallback', appState.profilePicture || null);
-            if (status) status.textContent = `Found swimmer "${query}".`;
+            document.getElementById('profileResultId').textContent = 'PREVIEW-BOARD';
+            document.getElementById('profileResultActionHint').textContent = `Click to load ${query}'s preview board`;
+            applyAvatarSlot('searchResultAvatarImg', 'searchResultAvatarFallback', null);
+            if (status) status.textContent = `Showing preview card for "${query}". Click it to open preview board notes.`;
             if (card) card.classList.remove('hidden');
         }
 
@@ -3040,15 +3113,24 @@
 
         function openSearchedProfileCeiling() {
             if (isAccountLocked()) return;
+            playSfx('chime');
+            const name = (document.getElementById('profileResultUsername')?.textContent || 'beta_surfer1').trim() || 'beta_surfer1';
+            viewingPreviewSwimmer = {
+                name,
+                notes: buildSwimmerPreviewNotes(name)
+            };
             const banner = document.getElementById('remoteCeilingBanner');
             const title = document.getElementById('remoteCeilingTitle');
-            const name = document.getElementById('profileResultUsername')?.textContent || 'Swimmer';
-            if (title) title.textContent = `${name}'s Ceiling`;
+            if (title) title.textContent = `${name}'s Preview Board (Sample Notes)`;
             if (banner) banner.classList.remove('hidden');
+            renderUI();
+            document.getElementById('boardSectionTitle')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
         function exitRemoteCeiling() {
+            viewingPreviewSwimmer = null;
             document.getElementById('remoteCeilingBanner')?.classList.add('hidden');
+            renderUI();
         }
 
         function updateClocks() {
@@ -3189,7 +3271,7 @@
             applyNoteFontStyle(appState.noteFontStyle);
             renderMilestoneCalendar(appState.startDate);
 
-            const activeKey = appState.userName || 'C0DA';
+            const activeKey = viewingPreviewSwimmer ? viewingPreviewSwimmer.name : (appState.userName || 'C0DA');
             const boardTitleEl = document.getElementById('boardSectionTitle');
             if (boardTitleEl) boardTitleEl.textContent = formatBoardHeading(activeKey);
 
@@ -3219,12 +3301,13 @@
             const proverbIdx = ((Number(appState.proverbIndex) || 0) % PROVERBS.length + PROVERBS.length) % PROVERBS.length;
             document.getElementById('proverbText').textContent = PROVERBS[proverbIdx];
 
+            const sourceNotes = viewingPreviewSwimmer ? viewingPreviewSwimmer.notes : appState.notes;
             const filterText = (document.getElementById('stickySearchInput')?.value || '').trim().toLowerCase();
             const boardEl = document.getElementById('stickyBoard');
             if (boardEl) {
                 applyCollagePatternClass(boardEl);
-                ensureBoardHeightForNotes();
-                const filtered = appState.notes.filter(
+                ensureBoardHeightForNotes(sourceNotes);
+                const filtered = sourceNotes.filter(
                     (n) => !filterText || (n.text || '').toLowerCase().includes(filterText) || (n.author || '').toLowerCase().includes(filterText)
                 );
 
@@ -3235,10 +3318,10 @@
                             : computeDefaultNotePosition(idx);
                         const zOrder = Number(n.zIndex) || (10 + idx);
                         return `
-                        <div class="sticky-note" style="background:${n.color || '#ffd166'}; left:${pos.x}px; top:${pos.y}px; z-index:${zOrder};" onpointerdown="onNotePointerDown(event, ${n.id})">
+                        <div class="sticky-note" style="background:${n.color || '#ffd166'}; left:${pos.x}px; top:${pos.y}px; z-index:${zOrder};" onpointerdown="onNotePointerDown(event, '${n.id}')">
                             <div class="sticky-header">
                                 <span>${n.emoji || '🌟'}</span>
-                                <button type="button" class="sticky-delete" onclick="deleteStickyNote(${n.id}, event)">✕</button>
+                                <button type="button" class="sticky-delete" onclick="deleteStickyNote('${n.id}', event)">✕</button>
                             </div>
                             <div style="font-size:0.82rem; margin:4px 0;">${escapeHtml(n.text || '')}</div>
                             ${n.image ? `<img src="${n.image}" class="sticky-img" alt="Note photo">` : ''}
@@ -3291,6 +3374,18 @@
         document.addEventListener('pointermove', handleGlobalPointerMove);
         document.addEventListener('pointerup', handleGlobalPointerUp);
         document.addEventListener('pointercancel', handleGlobalPointerUp);
+
+        document.addEventListener('pointerdown', async () => {
+            if (audioEnabled) {
+                if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
+                    try { await audioCtx.resume(); } catch (_) {}
+                }
+                const fallbackEl = document.getElementById('fallbackWaveAudio');
+                if (fallbackEl && fallbackEl.paused && !oceanNodes) {
+                    try { await fallbackEl.play(); } catch (_) {}
+                }
+            }
+        }, { passive: true });
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
