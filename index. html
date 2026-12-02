@@ -7,323 +7,410 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <audio id="fallbackWaveAudio" loop preload="auto"></audio>
+    <audio id="fallbackWaveAudio" loop preload="none" class="hidden"></audio>
 
-    <header id="appCeiling" class="ceiling">
-        <div class="ceiling-top">
-            <div class="brand-group">
-                <div class="status-beacon" title="Online"></div>
-                <div class="profile-avatar-wrap">
-                    <img id="headerAvatarImg" class="profile-avatar-img hidden" alt="Profile avatar" onclick="openProfilePicModal(event)">
-                    <span id="headerAvatarFallback" class="profile-avatar-fallback" onclick="openProfilePicModal(event)">🏄</span>
-                </div>
-                <div class="brand">
-                    <h1>vorTechS WAVE</h1>
+    <!-- Account Lock Screen Overlay -->
+    <div id="accountLockScreen" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lockScreenTitle">
+        <div class="modal-card">
+            <h2 id="lockScreenTitle">vorTechS WAVE Locked</h2>
+            <p class="card-muted-copy">Enter your local account password to unlock your board.</p>
+            <div class="control-row">
+                <input type="password" id="lockScreenPasswordInput" placeholder="Enter password..." onkeydown="handleLockScreenKey(event)">
+                <button type="button" class="action-btn primary" onclick="unlockAccountWithPassword()">Unlock</button>
+            </div>
+            <p id="lockScreenStatus" class="status-text"></p>
+        </div>
+    </div>
+
+    <!-- Expanded Sticky Note Modal -->
+    <div id="noteModalOverlay" class="modal-overlay hidden" onclick="closeNoteModal(event)">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span id="expandedEmoji" class="modal-emoji">🌟</span>
+                <button type="button" class="sticky-delete" onclick="closeNoteModal()">✕</button>
+            </div>
+            <div id="expandedMediaContainer"></div>
+            <p id="expandedText" class="expanded-note-text"></p>
+            <div id="expandedTimestamp" class="card-muted-copy"></div>
+        </div>
+    </div>
+
+    <!-- Expanded Profile Picture Modal -->
+    <div id="profilePicModalOverlay" class="modal-overlay hidden" onclick="closeProfilePicModal(event)">
+        <div class="modal-card">
+            <div class="modal-header">
+                <strong id="expandedProfileName">C0DA</strong>
+                <button type="button" class="sticky-delete" onclick="closeProfilePicModal()">✕</button>
+            </div>
+            <div class="avatar-preview-box">
+                <img id="expandedProfilePicImg" class="expanded-img hidden" alt="Expanded profile picture">
+                <div id="expandedProfilePicFallback" class="avatar-fallback-large">🏄</div>
+            </div>
+            <p id="expandedProfileCaption" class="card-muted-copy"></p>
+        </div>
+    </div>
+
+    <!-- Fixed App Ceiling Header -->
+    <header id="appCeiling" class="app-ceiling">
+        <div class="ceiling-top-row">
+            <div class="brand-cluster">
+                <button type="button" class="avatar-btn" onclick="openProfilePicModal(event, 'self')" title="View profile avatar">
+                    <img id="headerAvatarImg" class="header-avatar hidden" alt="Profile avatar">
+                    <span id="headerAvatarFallback">🏄</span>
+                </button>
+                <div>
+                    <div class="brand-title">vorTechS WAVE</div>
+                    <div id="timePhaseLabel" class="tide-phase-badge">Dawn Tide (Rising)</div>
                 </div>
             </div>
+
+            <div class="clock-cluster">
+                <div class="clock-pill">
+                    <span class="clock-label">Local</span>
+                    <strong id="liveDigitalClock">00:00:00</strong>
+                </div>
+                <div class="clock-pill">
+                    <span class="clock-label">Midnight Reset</span>
+                    <strong id="midnightCountdownTimer">00:00:00</strong>
+                </div>
+            </div>
+
             <div class="header-actions">
-                <label class="ceiling-wheel-slot" title="Header Color Wheel">
-                    <input type="color" id="ceilingColorPicker" class="ceiling-color-wheel" value="#0096c7" onchange="setCeilingColor(this.value)">
-                </label>
-                <div class="audio-wrapper">
-                    <button type="button" id="audioToggleBtn" class="ice-btn secondary" onclick="toggleAudio()">Audio: Off</button>
-                    <input type="range" id="volumeSlider" class="audio-slider" min="0" max="1" step="0.05" value="0.65" oninput="updateVolume(this.value)">
-                </div>
-                <button type="button" id="visitorToggleBtn" class="ice-btn secondary" onclick="toggleVisitorMode()">Swimming</button>
-                <button type="button" id="lockToggleBtn" class="ice-btn secondary" onclick="toggleAccountLock()">Lock</button>
-                <button type="button" class="ice-btn danger" onclick="toggleICE()">ICE</button>
+                <button type="button" id="audioToggleBtn" class="action-btn secondary" onclick="toggleAudio()">Audio: Off</button>
+                <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.65" aria-label="Ocean audio volume" oninput="updateVolume(this.value)">
+                <button type="button" id="visitorToggleBtn" class="action-btn secondary" onclick="toggleVisitorMode()">Swimming</button>
+                <button type="button" id="lockToggleBtn" class="action-btn secondary" onclick="toggleAccountLock()">Lock</button>
+                <button type="button" id="iceToggleBtn" class="action-btn danger" onclick="toggleICE()">ICE</button>
             </div>
         </div>
 
-        <div class="ceiling-subinfo">
-            <span id="timePhaseLabel" class="phase-badge">Dawn Tide (Rising)</span>
-            <span class="lunar-badge">Tide Synced</span>
-            <span id="oceanZoneBadge" class="zone-badge">Sunlight Zone</span>
-        </div>
-
-        <div class="main-nav-tabs">
-            <button type="button" id="navMyTideBtn" class="main-tab-btn is-active" onclick="switchMainTab('mytide')">My Tide</button>
-            <button type="button" id="navWaveBoardBtn" class="main-tab-btn" onclick="switchMainTab('waveboard')">🌊 vorTechS WAVE</button>
-        </div>
-
+        <!-- ICE Emergency Drawer -->
         <div id="iceDrawer" class="ice-drawer hidden">
-            <strong>In Case of Emergency (ICE):</strong> If you feel overwhelmed or unsafe, call or text <a href="tel:988">988</a> (Suicide &amp; Crisis Lifeline) or contact your sponsor/trusted person immediately.
+            <strong>In Case of Emergency (ICE)</strong>
+            <p>988 Suicide &amp; Crisis Lifeline (Call or Text 988) • SAMHSA Helpline: 1-800-662-4357 • Local Emergency: 911</p>
         </div>
 
-        <div class="stats-bar">
-            <div class="stat-pill">🌊 Streak: <span id="streakCount">1</span> Days</div>
-            <div class="stat-pill">🐚 Shells: <span id="shellCount">15</span></div>
-            <div class="stat-pill">🛟 Lives: <span id="lifeCount">3</span></div>
-        </div>
+        <!-- Primary Navigation Tabs -->
+        <nav class="main-nav-tabs" aria-label="Primary Views">
+            <button type="button" id="navMyTideBtn" class="nav-tab-btn is-active" onclick="switchMainTab('mytide')">My Tide</button>
+            <button type="button" id="navWaveBoardBtn" class="nav-tab-btn" onclick="switchMainTab('waveboard')">Wave Board</button>
+        </nav>
     </header>
 
-    <main id="myTideView" class="container">
-        <section id="swimmerSearchSection" class="card search-card hidden">
-            <h2>Find a Swimmer</h2>
-            <p class="card-helper-text">Locked accounts cannot have their board opened. Try beta_surfer or beta_surfer1.</p>
-            <div class="breaker-row search-spacing">
-                <input type="text" id="profileSearchInput" class="sticky-input breaker-input" placeholder="Search swimmer (e.g. beta_surfer)..." onkeydown="handleProfileSearchKey(event)">
-                <button type="button" id="profileSearchBtn" class="action-btn primary inline-action-btn" onclick="runProfileSearch()">Search</button>
-            </div>
-            <div id="profileSearchStatus" class="search-status"></div>
-            <div id="profileResultCard" class="profile-result-card hidden" onclick="openSearchedProfileCeiling()">
-                <div class="profile-result-row">
-                    <img id="searchResultAvatarImg" class="profile-avatar-img profile-avatar-sm hidden" alt="Swimmer avatar" onclick="openProfilePicModal(event, 'search')">
-                    <span id="searchResultAvatarFallback" class="profile-avatar-fallback profile-avatar-sm" onclick="openProfilePicModal(event, 'search')">🏄</span>
-                    <div>
-                        <div><strong id="profileResultUsername"></strong> — <span id="profileResultSwimming"></span></div>
-                        <div class="profile-result-meta">Start Date: <span id="profileResultStartDate"></span> • ID: <span id="profileResultId"></span></div>
-                        <div id="profileResultActionHint" class="profile-result-hint"></div>
-                    </div>
+    <main class="app-shell">
+        <!-- MY TIDE VIEW -->
+        <section id="myTideView" class="view-section">
+            <!-- Swimmer Search (Swimming Mode) -->
+            <div id="swimmerSearchSection" class="card hidden">
+                <h2>Swimming — Find a Swimmer's Board</h2>
+                <div class="control-row">
+                    <input type="text" id="profileSearchInput" placeholder="Search swimmer handle (e.g. shoreline_kai, beta_surfer)..." onkeydown="handleProfileSearchKey(event)">
+                    <button type="button" class="action-btn primary" onclick="runProfileSearch()">Search</button>
                 </div>
-            </div>
-        </section>
-
-        <section class="card">
-            <div class="portal-header">
-                <h2>Milestone &amp; Profile Portal</h2>
-                <span id="selectedStartDateBadge" class="phase-badge"></span>
-            </div>
-
-            <div class="profile-card-bar">
-                <img id="cardAvatarImg" class="profile-avatar-img profile-avatar-lg hidden" alt="Your profile picture" onclick="openProfilePicModal(event)">
-                <span id="cardAvatarFallback" class="profile-avatar-fallback profile-avatar-lg" onclick="openProfilePicModal(event)">🏄</span>
-                <div class="profile-card-controls">
-                    <input type="text" id="userNameInput" class="sticky-input" placeholder="Your name (e.g. C0DA)..." onchange="updateUserName(this.value)">
-                    <div class="profile-pic-actions">
-                        <label for="profilePicInput" class="action-btn secondary profile-pic-btn">Upload Profile Pic</label>
-                        <input type="file" id="profilePicInput" class="hidden-file" accept="image/*" onchange="handleProfilePicSelect(event)">
-                        <button type="button" class="action-btn secondary profile-pic-btn" onclick="clearProfilePic()">Remove Pic</button>
+                <p id="profileSearchStatus" class="status-text"></p>
+                <div id="profileResultCard" class="swimmer-result-card hidden" onclick="openSearchedProfileCeiling()">
+                    <div class="avatar-btn" onclick="openProfilePicModal(event, 'search')">
+                        <img id="searchResultAvatarImg" class="header-avatar hidden" alt="Swimmer avatar">
+                        <span id="searchResultAvatarFallback">🏄</span>
+                    </div>
+                    <div class="swimmer-result-meta">
+                        <strong id="profileResultUsername">swimmer</strong>
+                        <div>Status: <span id="profileResultSwimming">Swimmer</span> • Start: <span id="profileResultStartDate"></span> • ID: <span id="profileResultId">LOCAL-SWIMMER</span></div>
+                        <small id="profileResultActionHint">Click to view BOARD</small>
                     </div>
                 </div>
             </div>
 
-            <div class="auth-panel">
-                <div class="lyric-label">Local Screen Lock</div>
-                <div class="auth-row">
-                    <input type="password" id="newPasswordInput" class="sticky-input breaker-input" placeholder="Set or change password (min 4 chars)..." onkeydown="handleNewPasswordKey(event)">
-                    <button type="button" class="action-btn primary inline-action-btn" onclick="saveAccountPassword()">Set Password</button>
-                    <button type="button" class="action-btn secondary inline-action-btn" onclick="toggleAccountLock()">Lock Account</button>
+            <!-- Remote Preview Banner -->
+            <div id="remoteCeilingBanner" class="card remote-banner hidden">
+                <strong id="remoteCeilingTitle">Viewing Swimmer's BOARD</strong>
+                <button type="button" class="action-btn secondary" onclick="exitRemoteCeiling()">Return to My Board</button>
+            </div>
+
+            <!-- Profile, Appearance & Security Card -->
+            <div class="card">
+                <div class="profile-header-row">
+                    <div class="avatar-btn large" onclick="openProfilePicModal(event, 'self')" title="Expand avatar">
+                        <img id="cardAvatarImg" class="card-avatar hidden" alt="Your profile picture">
+                        <span id="cardAvatarFallback">🏄</span>
+                    </div>
+                    <div class="profile-fields">
+                        <label for="userNameInput">Surfer Handle</label>
+                        <input type="text" id="userNameInput" value="C0DA" onchange="updateUserName(this.value)">
+                        <div class="control-row">
+                            <label class="action-btn secondary file-label">
+                                Upload Avatar
+                                <input type="file" id="profilePicInput" accept="image/*" class="hidden" onchange="handleProfilePicSelect(event)">
+                            </label>
+                            <button type="button" class="action-btn secondary" onclick="clearProfilePic()">Clear Avatar</button>
+                        </div>
+                    </div>
                 </div>
-                <div id="accountSecurityBadge" class="auth-status">Password: Not Set | Screen: Unlocked</div>
-                <div id="authStatusText" class="auth-status">Ready.</div>
-            </div>
 
-            <div class="calendar-nav-bar">
-                <button type="button" class="board-mode-btn" onclick="changeCalendarMonth(-1)">◀ Prev</button>
-                <strong id="calendarMonthLabel"></strong>
-                <button type="button" class="board-mode-btn" onclick="changeCalendarMonth(1)">Next ▶</button>
-            </div>
-            <div class="calendar-weekdays">
-                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-            </div>
-            <div id="milestoneCalendarGrid" class="calendar-grid"></div>
-        </section>
-
-        <section class="card">
-            <h2>Tide &amp; Streak Progress <span id="progressPercent" class="accent-text">0%</span></h2>
-            <div class="reef-color-row">
-                <label for="reefColorPicker">Reef Window Color</label>
-                <input type="color" id="reefColorPicker" class="reef-color-input" value="#023e8a" onchange="setReefColor(this.value)">
-            </div>
-            <div id="reefWindow" class="reef-window">
-                <div id="equippedBoardDisplay" class="board-stage">🪵</div>
-                <div id="equippedLureDisplay" class="lure-stage">🪱</div>
-                <div id="creatureDisplay" class="creature-stage">🐠</div>
-                <div id="creatureStatus" class="creature-caption">Day 1: Reef Clownfish in Sunlight Zone.</div>
-            </div>
-            <div class="progress-labels">
-                <span>Start</span>
-                <span>30-Day Swell Goal</span>
-            </div>
-            <div class="progress-container">
-                <div id="progressBar" class="progress-bar"></div>
-            </div>
-        </section>
-
-        <section class="card">
-            <h2>Words Of The Wise Sea <button type="button" class="proverb-btn" onclick="rotateProverb()">New Line</button></h2>
-            <p id="proverbText" class="proverb-text">"Low tide isn't empty water—it's the sea pulling back its breath before the next push."</p>
-        </section>
-
-        <section class="card">
-            <h2 id="boardSectionTitle">C0DA's BOARD</h2>
-            <div id="remoteCeilingBanner" class="remote-ceiling-banner hidden">
-                <div><strong id="remoteCeilingTitle"></strong></div>
-                <button type="button" id="exitRemoteCeilingBtn" class="ice-btn secondary" onclick="exitRemoteCeiling()">Back to the HUB</button>
-            </div>
-
-            <div class="board-mode-bar">
-                <button type="button" id="collageBtn" class="board-mode-btn" onclick="setCollageBoardMode()">Collage</button>
-                <button type="button" id="shuffleBtn" class="board-mode-btn" onclick="setShuffleBoardMode()">Shuffle</button>
-                <button type="button" id="typewriterBtn" class="board-mode-btn" onclick="setNoteFontStyle('typewriter')">Typewriter</button>
-                <button type="button" id="stencilBtn" class="board-mode-btn" onclick="setNoteFontStyle('stencil')">Stencil</button>
-                <button type="button" id="serifBtn" class="board-mode-btn" onclick="setNoteFontStyle('serif')">Serif</button>
-                <label class="sticky-wheel-slot" title="Sticky Board Color">
-                    <input type="color" id="stickyBoardColorPicker" class="sticky-board-color-wheel" value="#023e8a" onchange="setStickyBoardColor(this.value)">
-                </label>
-            </div>
-
-            <div class="sticky-form">
-                <input type="text" id="stickySearchInput" class="sticky-input search-spacing" placeholder="Filter notes by text or author (Esc to clear)..." oninput="renderUI()" onkeydown="handleSearchKey(event)">
-                <input type="text" id="stickyAuthorInput" class="sticky-input" placeholder="Author name (optional)...">
-                <textarea id="stickyInput" class="sticky-input" rows="2" placeholder="Pin a win, grounding thought, or wave note..." onkeydown="handleStickyKey(event)"></textarea>
-                <div class="sticky-row">
-                    <label for="stickyFileInput" class="action-btn secondary file-upload-label">
-                        <span id="fileLabelText">Attach Photo from Device</span>
-                    </label>
-                    <input type="file" id="stickyFileInput" class="hidden-file" accept="image/*" onchange="handleFileSelect(event)">
-                    <select id="stickyEmojiSelect" class="sticky-input compact-select">
-                        <option value="🌟">🌟</option>
-                        <option value="🌊">🌊</option>
-                        <option value="🐚">🐚</option>
-                        <option value="🏄">🏄</option>
-                        <option value="🛟">🛟</option>
-                    </select>
-                    <select id="stickyColorSelect" class="sticky-input compact-select">
-                        <option value="#ffd166">Gold</option>
-                        <option value="#06d6a0">Seafoam</option>
-                        <option value="#70d6ff">Sky</option>
-                        <option value="#ff9f1c">Sunset</option>
-                        <option value="#f8f9fa">Pearl</option>
-                    </select>
+                <!-- Color Customizers -->
+                <div class="color-picker-grid">
+                    <label>Ceiling Color <input type="color" id="ceilingColorPicker" value="#0096c7" onchange="setCeilingColor(this.value)"></label>
+                    <label>Board Color <input type="color" id="stickyBoardColorPicker" value="#023e8a" onchange="setStickyBoardColor(this.value)"></label>
+                    <label>Reef Color <input type="color" id="reefColorPicker" value="#023e8a" onchange="setReefColor(this.value)"></label>
                 </div>
-                <button type="button" class="action-btn primary" onclick="addStickyNote()">Pin Note</button>
-            </div>
 
-            <div id="stickyBoard" class="sticky-board"></div>
-        </section>
-
-        <section class="card">
-            <h2>Live Tide Clocks &amp; Rip Current SOS</h2>
-            <div class="clock-display-grid">
-                <div class="clock-box">
-                    <span class="clock-label">Local Time</span>
-                    <span id="liveDigitalClock" class="clock-value">00:00:00</span>
-                </div>
-                <div class="clock-box">
-                    <span class="clock-label">Next Midnight</span>
-                    <span id="midnightCountdownTimer" class="clock-value accent-text">00:00:00</span>
+                <!-- Local Account Password & Lock -->
+                <div class="security-box">
+                    <div id="accountSecurityBadge" class="status-badge">Password: Not Set | Screen: Unlocked</div>
+                    <div class="control-row">
+                        <input type="password" id="newPasswordInput" placeholder="Set local password (4+ chars)..." onkeydown="handleNewPasswordKey(event)">
+                        <button type="button" class="action-btn primary" onclick="saveAccountPassword()">Save Password</button>
+                        <button type="button" class="action-btn secondary" onclick="toggleAccountLock()">Lock Account</button>
+                    </div>
+                    <p id="authStatusText" class="status-text">Unlocked.</p>
                 </div>
             </div>
-            <button type="button" class="sos-btn" onclick="toggleSOSInstructions()">Rip Current SOS Steps</button>
-            <div id="sosInstructions" class="sos-instructions hidden">
-                <strong>Don't fight the pull head-on:</strong>
-                <ol class="sos-steps">
-                    <li>Stop and breathe—name what triggered the urge without judgment.</li>
-                    <li>Swim parallel to shore (change room, step outside, or hold cold water).</li>
-                    <li>Reach out to your anchor or use Tidal Breathwork until the swell passes.</li>
-                </ol>
-            </div>
-        </section>
 
-        <section class="card">
-            <h2>Lifeguard Finn — Craving Coach</h2>
-            <p class="card-subcopy">Direct local coaching via Ollama (<code>custom_llama:latest</code>).</p>
-            <div class="breaker-row">
-                <input type="text" id="aiPromptInput" class="sticky-input breaker-input" placeholder="What's hitting you right now? (1–10 urge, trigger)..." onkeydown="handleAiKey(event)">
-                <button type="button" id="consultFinnBtn" class="action-btn primary inline-action-btn" onclick="runAiQuery()">Ask Finn</button>
-                <button type="button" class="action-btn secondary inline-action-btn" onclick="resetFinnChat()">Reset</button>
-            </div>
-            <div id="aiResponseBox" class="finn-response-box hidden"></div>
-        </section>
+            <!-- Streak, Stats & Milestone Calendar -->
+            <div class="card">
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <span>Days on Tide</span>
+                        <strong id="streakCount">1</strong>
+                    </div>
+                    <div class="stat-box">
+                        <span>Shells</span>
+                        <strong id="shellCount">15</strong>
+                    </div>
+                    <div class="stat-box">
+                        <span>Extra Lives</span>
+                        <strong id="lifeCount">3</strong>
+                    </div>
+                </div>
 
-        <section class="card">
-            <div class="breath-header">
-                <h2>Tidal Breathwork (4-7-8)</h2>
-                <button type="button" id="breathToggleBtn" class="proverb-btn" onclick="toggleBreathwork()">Start Tidal Pacer</button>
-            </div>
-            <div class="breath-stage">
-                <div id="breathOrb" class="breath-orb"></div>
-                <div id="breathLabel" class="breath-label">Ready</div>
-            </div>
-        </section>
+                <div class="progress-wrap">
+                    <div class="progress-header">
+                        <span>30-Day Horizon Progress</span>
+                        <strong id="progressPercent">0%</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div id="progressBar" class="progress-fill" style="width:0%"></div>
+                    </div>
+                </div>
 
-        <section class="card">
-            <h2>Swimmer Locker &amp; Reef Hub</h2>
-            <div class="locker-hub-nav">
-                <button type="button" id="tabHubBtn" class="action-btn primary flex-one" onclick="switchLockerTab('hub')">Hub</button>
-                <button type="button" id="tabBaitshopBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('baitshop')">Baitshop</button>
-                <button type="button" id="tabAquariumBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('aquarium')">Aquarium</button>
-                <button type="button" id="tabLockerBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('locker')">Locker</button>
-                <button type="button" id="tabTrophiesBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('trophies')">Trophies</button>
-                <button type="button" id="tabBoredbreakersBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('boredbreakers')">Breakers</button>
+                <div class="calendar-section">
+                    <div class="calendar-header">
+                        <button type="button" class="action-btn secondary" onclick="changeCalendarMonth(-1)">◀</button>
+                        <strong id="calendarMonthLabel">Month Year</strong>
+                        <button type="button" class="action-btn secondary" onclick="changeCalendarMonth(1)">▶</button>
+                    </div>
+                    <div class="calendar-sub">
+                        Start Date: <strong id="selectedStartDateBadge"></strong>
+                        <input type="date" id="startDateInput" aria-label="Start Date" onchange="updateStartDate()">
+                    </div>
+                    <div id="milestoneCalendarGrid" class="calendar-grid"></div>
+                </div>
+
+                <div class="proverb-box">
+                    <p id="proverbText"></p>
+                    <button type="button" class="action-btn secondary" onclick="rotateProverb()">Next Tide Proverb</button>
+                </div>
             </div>
 
-            <div id="lockerHubView">
-                <p class="card-muted-copy">Select a tab above to browse boards &amp; lures, check unlocked reef creatures, inspect trophies, or run quick boredom breakers.</p>
+            <!-- Sticky Note Board -->
+            <div class="card">
+                <div class="board-top-bar">
+                    <h2 id="boardSectionTitle">C0DA's BOARD</h2>
+                    <div class="board-controls">
+                        <button type="button" id="collageBtn" class="action-btn secondary" onclick="setCollageBoardMode()">Collage: Grid</button>
+                        <button type="button" id="shuffleBtn" class="action-btn secondary" onclick="setShuffleBoardMode()">Shuffle</button>
+                        <button type="button" id="typewriterBtn" class="action-btn secondary" onclick="setNoteFontStyle('typewriter')">Typewriter</button>
+                        <button type="button" id="stencilBtn" class="action-btn secondary" onclick="setNoteFontStyle('stencil')">Stencil</button>
+                        <button type="button" id="serifBtn" class="action-btn secondary" onclick="setNoteFontStyle('serif')">Serif</button>
+                        <button type="button" class="action-btn secondary" onclick="setNoteFontStyle('standard')">Default Font</button>
+                    </div>
+                </div>
+
+                <div class="sticky-composer">
+                    <textarea id="stickyInput" rows="2" placeholder="Pin a note to your board..." onkeydown="handleStickyKey(event)"></textarea>
+                    <div class="control-row">
+                        <input type="text" id="stickyAuthorInput" placeholder="Signature (optional)">
+                        <select id="stickyEmojiSelect" aria-label="Note emoji">
+                            <option value="🌟">🌟</option>
+                            <option value="🌊">🌊</option>
+                            <option value="🏄">🏄</option>
+                            <option value="⚓">⚓</option>
+                            <option value="🐚">🐚</option>
+                        </select>
+                        <select id="stickyColorSelect" aria-label="Note color">
+                            <option value="#ffd166">Sun Gold</option>
+                            <option value="#06d6a0">Seafoam</option>
+                            <option value="#70d6ff">Sky Tide</option>
+                            <option value="#ff9770">Coral</option>
+                        </select>
+                        <label class="action-btn secondary file-label">
+                            <span id="fileLabelText">Attach Photo from Device</span>
+                            <input type="file" id="stickyFileInput" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                        </label>
+                        <button type="button" class="action-btn primary" onclick="addStickyNote()">Pin Note</button>
+                    </div>
+                    <input type="text" id="stickySearchInput" placeholder="Filter board notes (Esc to clear)..." oninput="renderUI()" onkeydown="handleSearchKey(event)">
+                </div>
+
+                <div id="stickyBoard" class="sticky-board"></div>
             </div>
 
-            <div id="lockerBaitshopView" class="hidden">
-                <div class="locker-section">
-                    <h4>Surfboards</h4>
+            <!-- Reef Window -->
+            <div id="reefWindow" class="card reef-window">
+                <div class="reef-header">
+                    <h2>Reef Window</h2>
+                    <span id="oceanZoneBadge" class="status-badge">Sunlight Zone</span>
+                </div>
+                <div class="reef-stage">
+                    <span id="equippedBoardDisplay" class="reef-sprite">🪵</span>
+                    <span id="creatureDisplay" class="reef-sprite">🐠</span>
+                    <span id="equippedLureDisplay" class="reef-sprite">🪱</span>
+                </div>
+                <p id="creatureStatus" class="status-text"></p>
+            </div>
+
+            <!-- Lifeguard Finn & Rip Current SOS -->
+            <div class="card">
+                <div class="finn-header">
+                    <h2>Lifeguard Finn — Craving Coach</h2>
+                    <button type="button" class="action-btn danger" onclick="toggleSOSInstructions()">Rip Current SOS</button>
+                </div>
+
+                <div id="sosInstructions" class="sos-box hidden">
+                    <strong>Rip Current SOS Protocol:</strong>
+                    <ol>
+                        <li>Stop fighting the current — don't panic or argue with the urge.</li>
+                        <li>Change your physical state right now (cold water on face, step outside, move rooms).</li>
+                        <li>Run one full cycle of the Tidal Breathwork Pacer below.</li>
+                        <li>Message a trusted anchor or talk it through with Lifeguard Finn.</li>
+                    </ol>
+                </div>
+
+                <div id="aiResponseBox" class="ai-response-box hidden"></div>
+
+                <div class="control-row">
+                    <input type="text" id="aiPromptInput" placeholder="Talk straight to Lifeguard Finn (trigger, urge 1-10)..." onkeydown="handleAiKey(event)">
+                    <button type="button" id="consultFinnBtn" class="action-btn primary" onclick="runAiQuery()">Ask Finn</button>
+                    <button type="button" class="action-btn secondary" onclick="resetFinnChat()">Reset</button>
+                </div>
+            </div>
+
+            <!-- Tidal Breathwork Pacer -->
+            <div class="card breath-card">
+                <h2>Tidal Breathwork (4-7-8 Pacer)</h2>
+                <div class="breath-stage">
+                    <div id="breathOrb" class="breath-orb"></div>
+                    <strong id="breathLabel">Ready</strong>
+                </div>
+                <button type="button" id="breathToggleBtn" class="action-btn primary" onclick="toggleBreathwork()">Start Tidal Pacer</button>
+            </div>
+
+            <!-- Beach Locker, Bait Shop, Aquarium, Trophies & Bored Breakers -->
+            <div class="card">
+                <div class="locker-tabs">
+                    <button type="button" id="tabHubBtn" class="action-btn primary flex-one" onclick="switchLockerTab('hub')">Hub</button>
+                    <button type="button" id="tabBaitshopBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('baitshop')">Bait Shop</button>
+                    <button type="button" id="tabAquariumBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('aquarium')">Aquarium</button>
+                    <button type="button" id="tabLockerBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('locker')">Locker</button>
+                    <button type="button" id="tabTrophiesBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('trophies')">Trophies</button>
+                    <button type="button" id="tabBoredbreakersBtn" class="action-btn secondary flex-one" onclick="switchLockerTab('boredbreakers')">Bored Breakers</button>
+                </div>
+
+                <div id="lockerHubView" class="locker-pane">
+                    <h3>Milestone Trophies</h3>
+                    <div id="trophyGrid" class="shop-grid"></div>
+                </div>
+
+                <div id="lockerBaitshopView" class="locker-pane hidden">
+                    <h3>Surfboards</h3>
                     <div id="shopGrid" class="shop-grid"></div>
-                </div>
-                <div class="locker-section">
-                    <h4>Tackle &amp; Lures</h4>
+                    <h3>Tackle &amp; Lures</h3>
                     <div id="tackleShopGrid" class="shop-grid"></div>
                 </div>
-            </div>
 
-            <div id="lockerAquariumView" class="hidden">
-                <div id="aquariumCreaturesList" class="aquarium-grid"></div>
-            </div>
-
-            <div id="lockerBoxView" class="hidden">
-                <div class="locker-section">
-                    <h4>Owned Boards</h4>
-                    <div id="lockerInventory" class="locker-box"></div>
+                <div id="lockerAquariumView" class="locker-pane hidden">
+                    <h3>Deep Sea Companions</h3>
+                    <div id="aquariumCreaturesList" class="shop-grid"></div>
                 </div>
-                <div class="locker-section">
-                    <h4>Owned Lures</h4>
-                    <div id="tackleShowcaseBox" class="locker-box"></div>
+
+                <div id="lockerBoxView" class="locker-pane hidden">
+                    <h3>Owned Boards</h3>
+                    <div id="lockerInventory" class="token-row"></div>
+                    <h3>Owned Lures</h3>
+                    <div id="tackleShowcaseBox" class="token-row"></div>
                 </div>
-            </div>
 
-            <div id="lockerTrophiesView" class="hidden">
-                <div id="lockerTrophyGrid" class="trophy-list"></div>
-            </div>
+                <div id="lockerTrophiesView" class="locker-pane hidden">
+                    <h3>All Trophies</h3>
+                    <div id="lockerTrophyGrid" class="shop-grid"></div>
+                </div>
 
-            <div id="lockerBoredbreakersView" class="hidden">
-                <p class="bored-breakers-intro">Quick resets when restless or waiting out an urge.</p>
-                <div class="breaker-box">
-                    <h4>Tide Oracle</h4>
-                    <p class="breaker-copy">Ask a quick grounding question.</p>
-                    <div class="breaker-row">
-                        <input type="text" id="queryCornerInput" class="sticky-input breaker-input" placeholder="Ask a yes/no question...">
-                        <button type="button" class="action-btn primary inline-action-btn" onclick="askQueryCorner()">Ask</button>
+                <div id="lockerBoredbreakersView" class="locker-pane hidden">
+                    <h3>Query Corner</h3>
+                    <div class="control-row">
+                        <input type="text" id="queryCornerInput" placeholder="Ask a yes/no question...">
+                        <button type="button" class="action-btn primary" onclick="askQueryCorner()">Ask</button>
                     </div>
-                    <div id="queryCornerAnswer" class="oracle-answer"></div>
-                </div>
-                <div class="breaker-box">
-                    <h4>Reef Simon</h4>
-                    <p class="breaker-copy">Repeat the sequence in order.</p>
-                    <button type="button" class="action-btn secondary search-spacing" onclick="startSimonGame()">Start Simon Round</button>
+                    <p id="queryCornerAnswer" class="status-text"></p>
+
+                    <h3>Tide Simon</h3>
+                    <button type="button" class="action-btn primary" onclick="startSimonGame()">Start Simon Round</button>
+                    <p id="simonStatus" class="status-text">Press Start Simon Round to begin.</p>
                     <div class="simon-grid">
-                        <button type="button" class="action-btn simon-pad simon-red" onclick="pressSimonPad(0)">Red</button>
-                        <button type="button" class="action-btn simon-pad simon-blue" onclick="pressSimonPad(1)">Blue</button>
-                        <button type="button" class="action-btn simon-pad simon-green" onclick="pressSimonPad(2)">Green</button>
-                        <button type="button" class="action-btn simon-pad simon-yellow" onclick="pressSimonPad(3)">Yellow</button>
+                        <button type="button" class="simon-pad red" onclick="pressSimonPad(0)">Red</button>
+                        <button type="button" class="simon-pad blue" onclick="pressSimonPad(1)">Blue</button>
+                        <button type="button" class="simon-pad green" onclick="pressSimonPad(2)">Green</button>
+                        <button type="button" class="simon-pad yellow" onclick="pressSimonPad(3)">Yellow</button>
                     </div>
-                    <div id="simonStatus" class="search-status"></div>
                 </div>
             </div>
         </section>
 
-        <section class="card">
-            <h2>Milestone Trophies</h2>
-            <div id="trophyGrid" class="trophy-list"></div>
+        <!-- WAVE BOARD COMMUNITY VIEW -->
+        <section id="waveBoardView" class="view-section hidden">
+            <div class="card">
+                <div class="board-top-bar">
+                    <h2>Wave Board — Community Check-Ins</h2>
+                    <span id="communityPostCountBadge" class="status-badge">0 Notes</span>
+                </div>
+
+                <div class="sticky-composer">
+                    <textarea id="communityNoteInput" rows="2" placeholder="Share a tide check-in or shout-out..." onkeydown="handleCommunityKey(event)"></textarea>
+                    <div class="control-row">
+                        <input type="text" id="communityRecipientInput" placeholder="To (@Everyone or @handle)">
+                        <select id="communityTagSelect" aria-label="Post tag">
+                            <option value="Shout-Out">Shout-Out</option>
+                            <option value="Check-In">Check-In</option>
+                            <option value="Milestone">Milestone</option>
+                            <option value="Anchor Needed">Anchor Needed</option>
+                        </select>
+                        <select id="communityEmojiSelect" aria-label="Post emoji">
+                            <option value="🌊">🌊</option>
+                            <option value="🤙">🤙</option>
+                            <option value="🏄">🏄</option>
+                            <option value="⚓">⚓</option>
+                        </select>
+                        <select id="communityColorSelect" aria-label="Post card color">
+                            <option value="#70d6ff">Sky Tide</option>
+                            <option value="#06d6a0">Seafoam</option>
+                            <option value="#ffd166">Sun Gold</option>
+                            <option value="#ff9770">Coral</option>
+                        </select>
+                        <button type="button" class="action-btn primary" onclick="addCommunityPost()">Post Wave</button>
+                    </div>
+                </div>
+
+                <div class="control-row">
+                    <button type="button" id="communityFilterAllBtn" class="action-btn primary is-active" onclick="setCommunityFilter('all')">All Waves</button>
+                    <button type="button" id="communityFilterMentionsBtn" class="action-btn secondary" onclick="setCommunityFilter('mentions')">Mentions &amp; @Everyone</button>
+                    <input type="text" id="communitySearchInput" placeholder="Search community posts..." oninput="renderCommunityBoard()">
+                </div>
+
+                <div id="communityFeedList" class="community-feed"></div>
+            </div>
         </section>
     </main>
 
-    <main id="waveBoardView" class="container hidden">
-        <section class="card">
-            <div class="portal-header">
-                <h2>🌊 vorTechS WAVE — Community Board</h2>
-                <span id="communityPostCountBadge" class="phase-badge">0 Notes</span>
-            </div>
-            <p class="card-subcopy">Post encouragement, check-ins, or shout-outs directly to another swimmer or to the whole lineup.</p>
-
-            <div class="sticky-form">
-                <div class="sticky-row">
-                    <input type="text" id="
+    <script src="app.js"></script>
+</body>
+</html>
