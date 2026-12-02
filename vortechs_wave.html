@@ -695,6 +695,70 @@
             border: 1px solid var(--surface-border);
         }
 
+        /* Step 1: Immediate Urge & Crisis Interruption */
+        .urge-crisis-card {
+            border-color: rgba(239, 71, 111, 0.42);
+        }
+
+        .urge-crisis-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .sos-box {
+            margin: 10px 0;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(239, 71, 111, 0.16);
+            border: 1px solid rgba(239, 71, 111, 0.45);
+            font-size: 0.86rem;
+        }
+
+        .sos-box ol {
+            margin: 6px 0 0 18px;
+            padding: 0;
+        }
+
+        .ai-response-box {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(3, 18, 38, 0.72);
+            border: 1px solid rgba(144, 224, 239, 0.28);
+            max-height: 260px;
+            overflow-y: auto;
+            font-size: 0.86rem;
+        }
+
+        .breath-box {
+            text-align: center;
+            margin: 12px 0;
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(4, 19, 39, 0.74);
+            border: 1px solid rgba(144, 224, 239, 0.22);
+        }
+
+        .breath-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .breath-orb {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #90e0ef, #0077b6);
+            box-shadow: 0 0 24px rgba(0, 180, 216, 0.55);
+            transition: transform 0.8s ease-in-out;
+        }
+
         /* Sticky Note Board */
         .board-top-bar {
             display: flex;
@@ -706,72 +770,4 @@
 
         .board-controls {
             display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .sticky-composer {
-            margin-bottom: 12px;
-        }
-
-        .sticky-composer > input[type="text"] {
-            margin-top: 8px;
-        }
-
-        .sticky-board {
-            position: relative;
-            min-height: 320px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            background: var(--sticky-board-bg, #023e8a);
-            overflow: hidden;
-        }
-
-        .sticky-note {
-            position: absolute;
-            width: 185px;
-            min-height: 104px;
-            padding: 8px 10px;
-            border-radius: 10px;
-            color: #06182c;
-            font-family: var(--note-font-family);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.34);
-            cursor: grab;
-            user-select: none;
-            touch-action: none;
-        }
-
-        .sticky-note.is-dragging {
-            cursor: grabbing;
-            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5);
-        }
-
-        .sticky-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-        }
-
-        .sticky-delete {
-            border: none;
-            background: rgba(0, 0, 0, 0.16);
-            color: #06182c;
-            border-radius: 6px;
-            padding: 2px 6px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .modal-card .sticky-delete {
-            background: rgba(255, 255, 255, 0.16);
-            color: #ffffff;
-        }
-
-        .sticky-img {
-            width: 100%;
-            max-height: 92px;
-            object-fit: cover;
-            border-radius: 6px;
-            mar
+     
