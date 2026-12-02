@@ -434,6 +434,85 @@
             margin: 10px 0;
         }
 
+        /* Wave ID License Card */
+        .wave-id-card {
+            margin-top: 14px;
+            padding: 14px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(0, 180, 216, 0.2), rgba(6, 214, 160, 0.14));
+            border: 1px solid rgba(144, 224, 239, 0.45);
+        }
+
+        .wave-id-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(144, 224, 239, 0.35);
+        }
+
+        .wave-id-title {
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #caf0f8;
+        }
+
+        .wave-id-num-badge {
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--accent-gold);
+            color: #03152b;
+            font-size: 0.8rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .wave-id-body {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .wave-id-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 14px;
+            flex: 1 1 auto;
+            font-size: 0.84rem;
+        }
+
+        .wave-id-field span {
+            display: block;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+
+        .wave-id-field strong {
+            color: #ffffff;
+        }
+
+        .wave-id-edit-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .wave-id-edit-grid label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
         /* Profile, Colors, Security, Stats, Calendar & Chop Log */
         .profile-header-row {
             display: flex;
@@ -1011,6 +1090,10 @@
                 grid-template-columns: 1fr;
             }
 
+            .wave-id-grid {
+                grid-template-columns: 1fr;
+            }
+
             .sticky-note {
                 width: 162px;
             }
@@ -1061,7 +1144,7 @@
         </div>
     </div>
 
-    <!-- Fixed App Ceiling Header -->
+    <!-- Fixed App Ceiling Header (3 Clocks: Local | Sobriety | Midnight Reset) -->
     <header id="appCeiling" class="app-ceiling">
         <div class="ceiling-top-row">
             <div class="brand-cluster">
@@ -1075,17 +1158,17 @@
                 </div>
             </div>
 
-            <div class="clock-cluster">
-                <div class="clock-pill">
+            <div class="clock-cluster" aria-label="Local, Sobriety, and Midnight Reset Clocks">
+                <div class="clock-pill" id="localClockPill">
                     <span class="clock-label">Local</span>
                     <strong id="liveDigitalClock">00:00:00</strong>
                 </div>
-                <div class="clock-pill sobriety-pill">
+                <div class="clock-pill sobriety-pill" id="sobrietyClockPill">
                     <span class="clock-label">Sobriety</span>
                     <strong id="sobrietyClockTimer">00:00:00</strong>
-                    <span id="sobrietyHoursLabel" class="clock-sub">0.0 hrs</span>
+                    <span id="sobrietyHoursLabel" class="clock-sub">0 hrs (0s)</span>
                 </div>
-                <div class="clock-pill">
+                <div class="clock-pill" id="midnightClockPill">
                     <span class="clock-label">Midnight Reset</span>
                     <strong id="midnightCountdownTimer">00:00:00</strong>
                 </div>
@@ -1116,11 +1199,11 @@
     <main class="app-shell">
         <!-- MY TIDE VIEW -->
         <section id="myTideView" class="view-section">
-            <!-- Swimmer Search (Swimming Mode) -->
+            <!-- Swimmer Search & Sign-Up / Registry (Swimming Mode) -->
             <div id="swimmerSearchSection" class="card hidden">
-                <h2>Swimming — Find a Swimmer's Board</h2>
+                <h2>Swimming — Swimmer Sign-Up &amp; Wave ID Lookup</h2>
                 <div class="control-row">
-                    <input type="text" id="profileSearchInput" placeholder="Search swimmer handle (e.g. shoreline_kai, beta_surfer)..." onkeydown="handleProfileSearchKey(event)">
+                    <input type="text" id="profileSearchInput" placeholder="Search swimmer handle (e.g. shoreline_kai, reef_maya, beta_surfer)..." onkeydown="handleProfileSearchKey(event)">
                     <button type="button" class="action-btn primary" onclick="runProfileSearch()">Search</button>
                 </div>
                 <p id="profileSearchStatus" class="status-text"></p>
@@ -1131,10 +1214,40 @@
                     </div>
                     <div class="swimmer-result-meta">
                         <strong id="profileResultUsername">swimmer</strong>
-                        <div>Status: <span id="profileResultSwimming">Swimmer</span> • Start: <span id="profileResultStartDate"></span> • ID: <span id="profileResultId">LOCAL-SWIMMER</span></div>
+                        <div>Wave ID: <strong id="profileResultWaveId">#0002</strong> • Rank: <span id="profileResultRank">Intermediate Swimmer</span></div>
+                        <div>Age: <span id="profileResultAge">27</span> • Gender: <span id="profileResultGender">Non-Binary</span> • Start: <span id="profileResultStartDate"></span></div>
                         <small id="profileResultActionHint">Click to view BOARD</small>
                     </div>
                 </div>
+
+                <h3>Issue Next Wave ID (#0002, #0003...)</h3>
+                <div class="wave-id-edit-grid">
+                    <label>
+                        New Surfer Handle
+                        <input type="text" id="signupHandleInput" placeholder="e.g. tide_runner">
+                    </label>
+                    <label>
+                        Swimmer Rank
+                        <select id="signupRankSelect">
+                            <option value="Local Swimmer">Local Swimmer</option>
+                            <option value="Intermediate Swimmer">Intermediate Swimmer</option>
+                            <option value="Veteran Swimmer">Veteran Swimmer</option>
+                            <option value="Professional Swimmer">Professional Swimmer</option>
+                        </select>
+                    </label>
+                    <label>
+                        Age
+                        <input type="number" id="signupAgeInput" min="13" max="120" value="25">
+                    </label>
+                    <label>
+                        Gender
+                        <input type="text" id="signupGenderInput" placeholder="e.g. Male, Female, Non-Binary">
+                    </label>
+                </div>
+                <div class="control-row">
+                    <button type="button" class="action-btn primary" onclick="registerNewWaveId()">Issue Wave ID Card</button>
+                </div>
+                <p id="signupRegistryStatus" class="status-text">C0DA holds Wave ID #0001. Next new swimmer gets the next number in sequence.</p>
             </div>
 
             <!-- Remote Preview Banner -->
@@ -1143,7 +1256,7 @@
                 <button type="button" class="action-btn secondary" onclick="exitRemoteCeiling()">Return to My Board</button>
             </div>
 
-            <!-- Profile, Appearance & Security Card -->
+            <!-- Profile, Wave ID Card, Appearance & Security Card -->
             <div class="card">
                 <div class="profile-header-row">
                     <div class="avatar-btn large" onclick="openProfilePicModal(event, 'self')" title="Expand avatar">
@@ -1160,6 +1273,57 @@
                             </label>
                             <button type="button" class="action-btn secondary" onclick="clearProfilePic()">Clear Avatar</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Official Wave ID License Card -->
+                <div id="waveIdLicenseCard" class="wave-id-card" aria-label="Wave ID Card">
+                    <div class="wave-id-top">
+                        <span class="wave-id-title">vorTechS WAVE • Official Swimmer ID</span>
+                        <span id="waveIdNumberBadge" class="wave-id-num-badge">ID #0001</span>
+                    </div>
+                    <div class="wave-id-body">
+                        <div class="avatar-btn large" onclick="openProfilePicModal(event, 'self')" title="View ID portrait">
+                            <img id="idCardAvatarImg" class="card-avatar hidden" alt="Wave ID portrait">
+                            <span id="idCardAvatarFallback">🏄</span>
+                        </div>
+                        <div class="wave-id-grid">
+                            <div class="wave-id-field">
+                                <span>Surfer Name</span>
+                                <strong id="idCardSurferName">C0DA</strong>
+                            </div>
+                            <div class="wave-id-field">
+                                <span>Swimmer Rank</span>
+                                <strong id="idCardSwimmerRank">Local Swimmer</strong>
+                            </div>
+                            <div class="wave-id-field">
+                                <span>Age</span>
+                                <strong id="idCardAge">Unspecified</strong>
+                            </div>
+                            <div class="wave-id-field">
+                                <span>Gender</span>
+                                <strong id="idCardGender">Unspecified</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wave-id-edit-grid">
+                        <label>
+                            Swimmer Rank
+                            <select id="swimmerRankSelect" onchange="updateWaveIdDetails({ swimmerRank: this.value })">
+                                <option value="Local Swimmer">Local Swimmer</option>
+                                <option value="Intermediate Swimmer">Intermediate Swimmer</option>
+                                <option value="Veteran Swimmer">Veteran Swimmer</option>
+                                <option value="Professional Swimmer">Professional Swimmer</option>
+                            </select>
+                        </label>
+                        <label>
+                            Age
+                            <input type="number" id="swimmerAgeInput" min="13" max="120" placeholder="Age" onchange="updateWaveIdDetails({ age: this.value })">
+                        </label>
+                        <label>
+                            Gender
+                            <input type="text" id="swimmerGenderInput" placeholder="Gender" onchange="updateWaveIdDetails({ gender: this.value })">
+                        </label>
                     </div>
                 </div>
 
@@ -1475,6 +1639,13 @@
         const OLLAMA_URL = 'http://localhost:11434/api/chat';
         const OLLAMA_MODEL = 'llama3.2';
 
+        const SWIMMER_RANKS = [
+            'Local Swimmer',
+            'Intermediate Swimmer',
+            'Veteran Swimmer',
+            'Professional Swimmer'
+        ];
+
         const FINN_SYSTEM_PROMPT = [
             'You are Lifeguard Finn, a direct, grounded local craving coach inside vorTechS WAVE.',
             'Help users talk through cravings step by step.',
@@ -1578,6 +1749,33 @@
 
         const LOCKED_SWIMMER_NAMES = new Set(['beta_surfer', 'beta_surfer1']);
 
+        const DEFAULT_WAVE_ID_REGISTRY = [
+            {
+                idNumber: 1,
+                handle: 'C0DA',
+                rank: 'Local Swimmer',
+                age: '',
+                gender: '',
+                locked: false
+            },
+            {
+                idNumber: 2,
+                handle: 'shoreline_kai',
+                rank: 'Intermediate Swimmer',
+                age: '28',
+                gender: 'Non-Binary',
+                locked: false
+            },
+            {
+                idNumber: 3,
+                handle: 'reef_maya',
+                rank: 'Veteran Swimmer',
+                age: '34',
+                gender: 'Female',
+                locked: false
+            }
+        ];
+
         const DEFAULT_COMMUNITY_POSTS = [
             {
                 id: 'wave-seed-1',
@@ -1609,6 +1807,11 @@
             }
         ];
 
+        function formatWaveIdBadge(idNumber) {
+            const safeNum = Math.max(1, Math.floor(Number(idNumber) || 1));
+            return `#${String(safeNum).padStart(4, '0')}`;
+        }
+
         function todayIsoDate() {
             const now = new Date();
             const y = now.getFullYear();
@@ -1632,7 +1835,6 @@
             const elapsedMs = Math.max(0, now.getTime() - anchorMs);
             const totalSeconds = Math.floor(elapsedMs / 1000);
             const totalHours = Math.floor(totalSeconds / 3600);
-            const totalHoursExact = Number((totalSeconds / 3600).toFixed(1));
             const remSecondsAfterHours = totalSeconds % 3600;
             const minutes = Math.floor(remSecondsAfterHours / 60);
             const seconds = remSecondsAfterHours % 60;
@@ -1641,7 +1843,6 @@
             return {
                 totalSeconds,
                 totalHours,
-                totalHoursExact,
                 days,
                 formattedClock: `${String(totalHours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
             };
@@ -1649,6 +1850,11 @@
 
         const appState = {
             userName: 'C0DA',
+            waveIdNumber: 1,
+            swimmerRank: 'Local Swimmer',
+            age: '',
+            gender: '',
+            waveIdRegistry: DEFAULT_WAVE_ID_REGISTRY.map((item) => ({ ...item })),
             passwordHash: null,
             passwordSalt: null,
             accountLocked: false,
@@ -1694,6 +1900,7 @@
         let isVisitorMode = false;
         let viewingPreviewSwimmer = null;
         let searchedSwimmerCandidate = null;
+        let signupStatusMessage = 'C0DA holds Wave ID #0001. Next new swimmer gets the next number in sequence.';
         let audioEnabled = false;
         let audioVolume = 0.65;
         let audioCtx = null;
@@ -1707,6 +1914,143 @@
         let nextZIndex = 10;
         let activeDrag = null;
         let authStatusMessage = 'Unlocked.';
+
+        function syncPrimaryEntryInRegistry() {
+            if (!Array.isArray(appState.waveIdRegistry)) {
+                appState.waveIdRegistry = DEFAULT_WAVE_ID_REGISTRY.map((item) => ({ ...item }));
+            }
+            let primary = appState.waveIdRegistry.find((entry) => Number(entry.idNumber) === 1);
+            if (!primary) {
+                primary = {
+                    idNumber: 1,
+                    handle: appState.userName || 'C0DA',
+                    rank: appState.swimmerRank || 'Local Swimmer',
+                    age: appState.age || '',
+                    gender: appState.gender || '',
+                    locked: false
+                };
+                appState.waveIdRegistry.unshift(primary);
+            }
+            primary.idNumber = 1;
+            primary.handle = (appState.userName || 'C0DA').trim() || 'C0DA';
+            primary.rank = SWIMMER_RANKS.includes(appState.swimmerRank) ? appState.swimmerRank : 'Local Swimmer';
+            primary.age = String(appState.age || '').trim();
+            primary.gender = String(appState.gender || '').trim();
+            primary.locked = false;
+            appState.waveIdNumber = 1;
+        }
+
+        function getNextIssuedWaveIdNumber() {
+            const maxExisting = (appState.waveIdRegistry || []).reduce(
+                (max, entry) => Math.max(max, Number(entry.idNumber) || 1),
+                1
+            );
+            return maxExisting + 1;
+        }
+
+        function updateWaveIdDetails(patch = {}) {
+            if (isAccountLocked()) return;
+            if (patch.swimmerRank !== undefined && SWIMMER_RANKS.includes(patch.swimmerRank)) {
+                appState.swimmerRank = patch.swimmerRank;
+            }
+            if (patch.age !== undefined) {
+                const rawAge = String(patch.age || '').trim();
+                appState.age = rawAge ? String(Math.max(1, Math.min(120, Number(rawAge) || 0))) : '';
+            }
+            if (patch.gender !== undefined) {
+                appState.gender = String(patch.gender || '').trim();
+            }
+            syncPrimaryEntryInRegistry();
+            saveState();
+        }
+
+        function registerNewWaveId() {
+            if (isAccountLocked()) return;
+            playSfx('chime');
+            const handleInput = document.getElementById('signupHandleInput');
+            const rankSelect = document.getElementById('signupRankSelect');
+            const ageInput = document.getElementById('signupAgeInput');
+            const genderInput = document.getElementById('signupGenderInput');
+
+            const nextIdNum = getNextIssuedWaveIdNumber();
+            const rawHandle = String(handleInput?.value || '').trim();
+            const cleanHandle = rawHandle || `swimmer_${nextIdNum}`;
+            const chosenRank = SWIMMER_RANKS.includes(rankSelect?.value) ? rankSelect.value : 'Local Swimmer';
+            const cleanAge = String(ageInput?.value || '').trim();
+            const cleanGender = String(genderInput?.value || '').trim() || 'Unspecified';
+
+            const record = {
+                idNumber: nextIdNum,
+                handle: cleanHandle,
+                rank: chosenRank,
+                age: cleanAge,
+                gender: cleanGender,
+                locked: isSwimmerLocked(cleanHandle)
+            };
+            appState.waveIdRegistry.push(record);
+            searchedSwimmerCandidate = {
+                name: cleanHandle,
+                idNumber: nextIdNum,
+                rank: chosenRank,
+                age: cleanAge || 'Unspecified',
+                gender: cleanGender,
+                locked: record.locked
+            };
+
+            if (handleInput) handleInput.value = '';
+            if (genderInput) genderInput.value = '';
+            signupStatusMessage = `Issued Wave ID ${formatWaveIdBadge(nextIdNum)} to ${cleanHandle} (${chosenRank}).`;
+            saveState();
+
+            document.getElementById('profileResultUsername').textContent = cleanHandle;
+            document.getElementById('profileResultWaveId').textContent = formatWaveIdBadge(nextIdNum);
+            document.getElementById('profileResultRank').textContent = chosenRank;
+            document.getElementById('profileResultAge').textContent = cleanAge || 'Unspecified';
+            document.getElementById('profileResultGender').textContent = cleanGender;
+            document.getElementById('profileResultStartDate').textContent = appState.startDate;
+            document.getElementById('profileResultActionHint').textContent = `Click to view ${cleanHandle}'s BOARD`;
+            document.getElementById('profileResultCard')?.classList.remove('hidden');
+        }
+
+        function renderWaveIdCard() {
+            syncPrimaryEntryInRegistry();
+            const badgeEl = document.getElementById('waveIdNumberBadge');
+            const nameEl = document.getElementById('idCardSurferName');
+            const rankEl = document.getElementById('idCardSwimmerRank');
+            const ageEl = document.getElementById('idCardAge');
+            const genderEl = document.getElementById('idCardGender');
+            const rankSelect = document.getElementById('swimmerRankSelect');
+            const ageInput = document.getElementById('swimmerAgeInput');
+            const genderInput = document.getElementById('swimmerGenderInput');
+            const signupStatusEl = document.getElementById('signupRegistryStatus');
+
+            const displayHandle = (appState.userName || 'C0DA').trim() || 'C0DA';
+            const displayRank = SWIMMER_RANKS.includes(appState.swimmerRank) ? appState.swimmerRank : 'Local Swimmer';
+            const displayAge = String(appState.age || '').trim() || 'Unspecified';
+            const displayGender = String(appState.gender || '').trim() || 'Unspecified';
+
+            if (badgeEl) badgeEl.textContent = `ID ${formatWaveIdBadge(appState.waveIdNumber)}`;
+            if (nameEl) nameEl.textContent = displayHandle;
+            if (rankEl) rankEl.textContent = displayRank;
+            if (ageEl) ageEl.textContent = displayAge;
+            if (genderEl) genderEl.textContent = displayGender;
+
+            applyAvatarSlot('idCardAvatarImg', 'idCardAvatarFallback', appState.profilePicture || null);
+
+            if (rankSelect && document.activeElement !== rankSelect) {
+                rankSelect.value = displayRank;
+            }
+            if (ageInput && document.activeElement !== ageInput) {
+                ageInput.value = appState.age || '';
+            }
+            if (genderInput && document.activeElement !== genderInput) {
+                genderInput.value = appState.gender || '';
+            }
+            if (signupStatusEl) {
+                const nextNum = formatWaveIdBadge(getNextIssuedWaveIdNumber());
+                signupStatusEl.textContent = `${signupStatusMessage} Next available ID: ${nextNum}.`;
+            }
+        }
 
         function getSeedAvatarForAuthor(authorName) {
             const clean = String(authorName || '').trim().toLowerCase();
@@ -2326,6 +2670,7 @@
             const pic = appState.profilePicture || null;
             applyAvatarSlot('cardAvatarImg', 'cardAvatarFallback', pic);
             applyAvatarSlot('headerAvatarImg', 'headerAvatarFallback', pic);
+            applyAvatarSlot('idCardAvatarImg', 'idCardAvatarFallback', pic);
         }
 
         function openProfilePicModal(event, source = 'self') {
@@ -3331,36 +3676,64 @@
             }
         }
 
+        function resolveSwimmerRecord(query) {
+            const clean = String(query || '').trim().toLowerCase();
+            const matched = (appState.waveIdRegistry || []).find(
+                (entry) => String(entry.handle || '').trim().toLowerCase() === clean
+            );
+            if (matched) {
+                return {
+                    name: matched.handle,
+                    idNumber: Number(matched.idNumber) || 1,
+                    rank: SWIMMER_RANKS.includes(matched.rank) ? matched.rank : 'Local Swimmer',
+                    age: String(matched.age || '').trim() || 'Unspecified',
+                    gender: String(matched.gender || '').trim() || 'Unspecified',
+                    locked: isSwimmerLocked(matched.handle) || Boolean(matched.locked)
+                };
+            }
+
+            const issuedNum = getNextIssuedWaveIdNumber();
+            const fallbackRank = SWIMMER_RANKS[issuedNum % SWIMMER_RANKS.length] || 'Intermediate Swimmer';
+            return {
+                name: query,
+                idNumber: issuedNum,
+                rank: fallbackRank,
+                age: '26',
+                gender: 'Unspecified',
+                locked: isSwimmerLocked(query)
+            };
+        }
+
         function runProfileSearch() {
             if (isAccountLocked()) return;
             const rawInput = (document.getElementById('profileSearchInput')?.value || '').trim();
-            const query = (rawInput || 'beta_surfer').toLowerCase();
-            const locked = isSwimmerLocked(query);
+            const query = rawInput || 'shoreline_kai';
+            const record = resolveSwimmerRecord(query);
+            const locked = record.locked;
             const status = document.getElementById('profileSearchStatus');
             const card = document.getElementById('profileResultCard');
 
-            searchedSwimmerCandidate = {
-                name: query,
-                locked
-            };
+            searchedSwimmerCandidate = record;
 
-            document.getElementById('profileResultUsername').textContent = query;
-            document.getElementById('profileResultSwimming').textContent = locked ? 'Account Locked' : 'Swimmer';
+            document.getElementById('profileResultUsername').textContent = record.name;
+            document.getElementById('profileResultWaveId').textContent = formatWaveIdBadge(record.idNumber);
+            document.getElementById('profileResultRank').textContent = record.rank;
+            document.getElementById('profileResultAge').textContent = record.age;
+            document.getElementById('profileResultGender').textContent = record.gender;
             document.getElementById('profileResultStartDate').textContent = appState.startDate;
-            document.getElementById('profileResultId').textContent = locked ? 'LOCKED' : 'LOCAL-SWIMMER';
             document.getElementById('profileResultActionHint').textContent = locked
                 ? 'Account locked — board cannot be viewed'
-                : `Click to view ${query}'s BOARD`;
+                : `Click to view ${record.name}'s BOARD (${formatWaveIdBadge(record.idNumber)})`;
 
             if (card) {
                 card.classList.toggle('is-locked-card', locked);
                 card.classList.remove('hidden');
             }
-            applyAvatarSlot('searchResultAvatarImg', 'searchResultAvatarFallback', getSeedAvatarForAuthor(query));
+            applyAvatarSlot('searchResultAvatarImg', 'searchResultAvatarFallback', getSeedAvatarForAuthor(record.name));
             if (status) {
                 status.textContent = locked
-                    ? `${query} is locked — you cannot view their board.`
-                    : `Found ${query}. Click the card to open ${query}'s BOARD.`;
+                    ? `${record.name} (${formatWaveIdBadge(record.idNumber)}) is locked — you cannot view their board.`
+                    : `Found ${record.name} • Wave ID ${formatWaveIdBadge(record.idNumber)} (${record.rank}). Click the card to open their BOARD.`;
             }
         }
 
@@ -3373,8 +3746,8 @@
             const candidateName = (
                 searchedSwimmerCandidate?.name ||
                 document.getElementById('profileResultUsername')?.textContent ||
-                'beta_surfer'
-            ).trim() || 'beta_surfer';
+                'shoreline_kai'
+            ).trim() || 'shoreline_kai';
             const locked = isSwimmerLocked(candidateName);
             const status = document.getElementById('profileSearchStatus');
 
@@ -3389,13 +3762,19 @@
             }
 
             playSfx('chime');
+            const resolved = searchedSwimmerCandidate && searchedSwimmerCandidate.name.toLowerCase() === candidateName.toLowerCase()
+                ? searchedSwimmerCandidate
+                : resolveSwimmerRecord(candidateName);
+
             viewingPreviewSwimmer = {
-                name: candidateName,
-                notes: buildSwimmerPreviewNotes(candidateName)
+                name: resolved.name,
+                idNumber: resolved.idNumber,
+                rank: resolved.rank,
+                notes: buildSwimmerPreviewNotes(resolved.name)
             };
             const banner = document.getElementById('remoteCeilingBanner');
             const title = document.getElementById('remoteCeilingTitle');
-            if (title) title.textContent = `Viewing ${candidateName}'s BOARD`;
+            if (title) title.textContent = `Viewing ${resolved.name}'s BOARD • ${formatWaveIdBadge(resolved.idNumber)} (${resolved.rank})`;
             if (banner) banner.classList.remove('hidden');
             renderUI();
             document.getElementById('boardSectionTitle')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -3444,6 +3823,25 @@
                 ? appState.passwordSalt
                 : null;
             appState.accountLocked = false;
+            appState.waveIdNumber = 1;
+            appState.swimmerRank = SWIMMER_RANKS.includes(appState.swimmerRank) ? appState.swimmerRank : 'Local Swimmer';
+            appState.age = String(appState.age || '').trim();
+            appState.gender = String(appState.gender || '').trim();
+            if (!Array.isArray(appState.waveIdRegistry) || !appState.waveIdRegistry.length) {
+                appState.waveIdRegistry = DEFAULT_WAVE_ID_REGISTRY.map((item) => ({ ...item }));
+            } else {
+                appState.waveIdRegistry = appState.waveIdRegistry
+                    .filter((entry) => entry && typeof entry === 'object')
+                    .map((entry, idx) => ({
+                        idNumber: idx === 0 ? 1 : Math.max(2, Number(entry.idNumber) || (idx + 1)),
+                        handle: String(entry.handle || `swimmer_${idx + 1}`).trim() || `swimmer_${idx + 1}`,
+                        rank: SWIMMER_RANKS.includes(entry.rank) ? entry.rank : 'Local Swimmer',
+                        age: String(entry.age || '').trim(),
+                        gender: String(entry.gender || '').trim(),
+                        locked: Boolean(entry.locked) || isSwimmerLocked(entry.handle)
+                    }));
+            }
+            syncPrimaryEntryInRegistry();
             if (!appState.startDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(appState.startDate))) {
                 appState.startDate = todayIsoDate();
             }
@@ -3577,6 +3975,7 @@
             if (isAccountLocked()) return;
             playSfx('click');
             appState.userName = (val || '').trim() || 'C0DA';
+            syncPrimaryEntryInRegistry();
             saveState();
         }
 
@@ -3731,6 +4130,7 @@
         function renderUI() {
             const days = computeStreakDays(appState.startDate);
             syncAllProfileAvatars();
+            renderWaveIdCard();
             renderSecurityUI();
             applyReefColor(appState.reefColor);
             applyCeilingColor(getActiveCeilingColor());
