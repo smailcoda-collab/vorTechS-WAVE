@@ -2,7 +2,290 @@ const WAVE_STORAGE_KEY = 'vortechs_wave_pfs_v1';
 const REEF_COLOR_STORAGE_KEY = 'vortechs_wave_reef_color';
 const DEFAULT_REEF_COLOR = '#023e8a';
 const DEFAULT_CEILING_COLOR = '';
-const DEFAULT_STICKY_BOARD_COLOR = '#023e8a';
+const #!/usr/bin/env node
+'use strict';
+
+const express = require('express');
+
+const PORT = Number(process.env.PORT || 3080);
+const PRINTFUL_API_KEY = process.env.PRINTFUL_API_KEY || '';
+const PRINTFUL_STORE_ID = process.env.PRINTFUL_STORE_ID || '';
+const PRINTFUL_BASE_URL = (process.env.PRINTFUL_BASE_URL || 'https://api.printful.com').replace(/\/+$/, '');
+
+const recentWebhooks = [];
+
+function assertApiKey() {
+    if (!PRINTFUL_API_KEY || !PRINTFUL_API_KEY.trim()) {
+        const err = new Error('Missing PRINTFUL_API_KEY environment variable.');
+        err.statusCode = 400;
+        throw err;
+    }
+}
+
+async function printfulRequest(method, path, body = null) {
+    assertApiKey();
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    const url = `${PRINTFUL_BASE_URL}${cleanPath}`;
+
+    const headers = {
+        Authorization: `Bearer ${PRINTFUL_API_KEY.trim()}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+    };
+
+    if (PRINTFUL_STORE_ID && PRINTFUL_STORE_ID.trim()) {
+        headers['X-PF-Store-Id'] = PRINTFUL_STORE_ID.trim();
+    }
+
+    const fetchOptions = { method, headers };
+    if (body !== null && body !== undefined) {
+        fetchOptions.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(url, fetchOptions);
+    const rawText = await response.text();
+    let parsed = null;
+
+    try {
+        parsed = rawText ? JSON.parse(rawText) : null;
+    } catch (_) {
+        parsed = { raw: rawText };
+    }
+
+    if (!response.ok) {
+        const detail =
+            (parsed && (parsed.error?.message || parsed.result || parsed.message)) ||
+            rawText ||
+            `HTTP ${response.status}`;
+        const err = new Error(`Printful API ${method} ${cleanPath} failed (${response.status}): ${detail}`);
+        err.statusCode = response.status;
+        throw err;
+    }
+
+    return parsed;
+}
+
+function serveAppHtml() {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Printful App Console</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #0b192c; color: #f1f5f9; }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .sub { color: #94a3b8; margin-bottom: 18px; font-size: 0.9rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    button { background: #0284c7; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: #13294b; border: 1px solid #1e3a5f; border-radius: 8px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-top: 8px; }
+    input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 9px; border-radius: 6px; border: 1px solid #334155; background: #0b192c; color: #f8fafc; font-family: inherit; }
+    pre { background: #07111f; border: 1px solid #1e293b; border-radius: 6px; padding: 10px; max-height: 360px; overflow: auto; font-size: 0.8rem; color: #e2e8f0; }
+    .status { font-size: 0.85rem; color: #38bdf8; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Printful App Console</h1>
+  <div class="sub">Local Node/Express app proxy for Printful store products, orders, and webhooks.</div>
+  <div id="statusBar" class="status">Ready.</div>
+  <div class="toolbar">
+    <button onclick="loadHealth()">Check Health</button>
+    <button onclick="loadProducts()">Load Products</button>
+    <button onclick="loadOrders()">Load Orders</button>
+    <button onclick="loadWebhooks()">View Webhooks</button>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>Create Order</h2>
+      <label>Recipient Name <input id="recName" value="Alex Rivera" /></label>
+      <label>Address 1 <input id="recAddr" value="19749 Dearborn St" /></label>
+      <label>City <input id="recCity" value="Chatsworth" /></label>
+      <label>State Code <input id="recState" value="CA" /></label>
+      <label>Country Code <input id="recCountry" value="US" /></label>
+      <label>ZIP <input id="recZip" value="91311" /></label>
+      <label>Sync Variant ID <input id="syncVariantId" placeholder="e.g. 4123456789" /></label>
+      <label>Quantity <input id="qty" type="number" min="1" value="1" /></label>
+      <label><input id="confirmOrder" type="checkbox" style="width:auto; margin-right:6px;" />Confirm immediately (?confirm=true)</label>
+      <div class="toolbar" style="margin-top:12px; margin-bottom:0;">
+        <button onclick="submitOrder()">Send Order</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Response Output</h2>
+      <pre id="outputBox">{}</pre>
+    </div>
+  </div>
+  <script>
+    const setStatus = (msg) => { document.getElementById('statusBar').textContent = msg; };
+    const showJson = (data) => { document.getElementById('outputBox').textContent = JSON.stringify(data, null, 2); };
+
+    async function callApi(url, opts = {}) {
+      setStatus('Requesting ' + url + '...');
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      setStatus(res.ok ? 'OK (' + res.status + ')' : 'Error (' + res.status + ')');
+      showJson(data);
+      return data;
+    }
+
+    function loadHealth() { return callApi('/api/health'); }
+    function loadProducts() { return callApi('/api/products'); }
+    function loadOrders() { return callApi('/api/orders'); }
+    function loadWebhooks() { return callApi('/api/webhooks/printful'); }
+
+    function submitOrder() {
+      const syncVariantId = document.getElementById('syncVariantId').value.trim();
+      const quantity = Math.max(1, Number(document.getElementById('qty').value || 1));
+      const confirm = document.getElementById('confirmOrder').checked;
+      const payload = {
+        confirm,
+        recipient: {
+          name: document.getElementById('recName').value.trim(),
+          address1: document.getElementById('recAddr').value.trim(),
+          city: document.getElementById('recCity').value.trim(),
+          state_code: document.getElementById('recState').value.trim(),
+          country_code: document.getElementById('recCountry').value.trim(),
+          zip: document.getElementById('recZip').value.trim()
+        },
+        items: [
+          {
+            sync_variant_id: syncVariantId,
+            quantity
+          }
+        ]
+      };
+      return callApi('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
+  </script>
+</body>
+</html>`;
+}
+
+function createApp() {
+    const app = express();
+    app.use(express.json({ limit: '2mb' }));
+
+    app.get('/', (_req, res) => {
+        res.type('html').send(serveAppHtml());
+    });
+
+    app.get('/api/health', (_req, res) => {
+        res.json({
+            ok: true,
+            hasApiKey: Boolean(PRINTFUL_API_KEY && PRINTFUL_API_KEY.trim()),
+            storeIdConfigured: Boolean(PRINTFUL_STORE_ID && PRINTFUL_STORE_ID.trim()),
+            baseUrl: PRINTFUL_BASE_URL,
+            webhookCount: recentWebhooks.length
+        });
+    });
+
+    app.get('/api/products', async (_req, res, next) => {
+        try {
+            const data = await printfulRequest('GET', '/store/products');
+            res.json(data);
+        } catch (err) {
+            next(err);
+        }
+    });
+
+    app.get('/api/products/:id', async (req, res, next) => {
+        try {
+            const data = await printfulRequest('GET', `/store/products/${encodeURIComponent(req.params.id)}`);
+            res.json(data);
+        } catch (err) {
+            next(err);
+        }
+    });
+
+    app.get('/api/orders', async (req, res, next) => {
+        try {
+            const limit = Math.max(1, Math.min(100, Number(req.query.limit || 20)));
+            const data = await printfulRequest('GET', `/orders?limit=${limit}`);
+            res.json(data);
+        } catch (err) {
+            next(err);
+        }
+    });
+
+    app.post('/api/orders', async (req, res, next) => {
+        try {
+            const body = req.body || {};
+            const confirm = Boolean(body.confirm);
+            if (!body.recipient || !Array.isArray(body.items) || !body.items.length) {
+                const err = new Error('Request body must include recipient and a non-empty items array.');
+                err.statusCode = 400;
+                throw err;
+            }
+            const cleanPayload = {
+                recipient: body.recipient,
+                items: body.items
+            };
+            const query = confirm ? '?confirm=true' : '';
+            const data = await printfulRequest('POST', `/orders${query}`, cleanPayload);
+            res.status(201).json(data);
+        } catch (err) {
+            next(err);
+        }
+    });
+
+    app.post('/api/webhooks/printful', (req, res) => {
+        const entry = {
+            receivedAt: new Date().toISOString(),
+            type: req.body?.type || 'unknown',
+            payload: req.body || {}
+        };
+        recentWebhooks.unshift(entry);
+        if (recentWebhooks.length > 50) {
+            recentWebhooks.length = 50;
+        }
+        res.status(200).json({ received: true, eventType: entry.type });
+    });
+
+    app.get('/api/webhooks/printful', (_req, res) => {
+        res.json({ events: recentWebhooks });
+    });
+
+    app.use((err, _req, res, _next) => {
+        const status = Number(err.statusCode) || 500;
+        res.status(status).json({
+            error: err.message || 'Internal Server Error'
+        });
+    });
+
+    return app;
+}
+
+const app = createApp();
+
+if (require.main === module) {
+    const server = app.listen(PORT, () => {
+        console.log(`Printful App listening on http://localhost:${PORT}`);
+    });
+
+    const shutdown = (signal) => {
+        console.log(`Received ${signal}, shutting down Printful App...`);
+        server.close(() => process.exit(0));
+    };
+
+    process.on('SIGINT', () => shutdown('SIGINT'));
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
+
+module.exports = {
+    app,
+    createApp,
+    printfulRequest,
+    serveAppHtml
+};
+ = '#023e8a';
 
 const OLLAMA_URL = 'http://localhost:11434/api/chat';
 const OLLAMA_MODEL = 'custom_llama:latest';
