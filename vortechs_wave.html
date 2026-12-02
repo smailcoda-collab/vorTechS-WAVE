@@ -130,6 +130,7 @@
             opacity: 0.95;
         }
 
+        /* 3 Clocks: Local | Sobriety | Midnight Reset */
         .clock-cluster {
             display: flex;
             flex-wrap: wrap;
@@ -140,16 +141,22 @@
         .clock-pill {
             display: flex;
             flex-direction: column;
-            padding: 4px 10px;
+            min-width: 118px;
+            padding: 5px 10px;
             border-radius: 8px;
-            background: rgba(3, 21, 43, 0.45);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(3, 21, 43, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             font-variant-numeric: tabular-nums;
         }
 
         .clock-pill.sobriety-pill {
-            background: rgba(6, 214, 160, 0.22);
-            border-color: rgba(144, 224, 239, 0.55);
+            background: rgba(6, 214, 160, 0.24);
+            border-color: rgba(144, 224, 239, 0.6);
+        }
+
+        .clock-pill.midnight-pill {
+            background: rgba(255, 209, 102, 0.2);
+            border-color: rgba(255, 209, 102, 0.55);
         }
 
         .clock-label {
@@ -439,8 +446,8 @@
             margin-top: 14px;
             padding: 14px;
             border-radius: 12px;
-            background: linear-gradient(135deg, rgba(0, 180, 216, 0.2), rgba(6, 214, 160, 0.14));
-            border: 1px solid rgba(144, 224, 239, 0.45);
+            background: linear-gradient(135deg, rgba(0, 180, 216, 0.22), rgba(6, 214, 160, 0.16));
+            border: 1px solid rgba(144, 224, 239, 0.5);
         }
 
         .wave-id-top {
@@ -466,7 +473,7 @@
             border-radius: 999px;
             background: var(--accent-gold);
             color: #03152b;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             font-weight: 800;
             font-variant-numeric: tabular-nums;
         }
@@ -1160,16 +1167,16 @@
 
             <div class="clock-cluster" aria-label="Local, Sobriety, and Midnight Reset Clocks">
                 <div class="clock-pill" id="localClockPill">
-                    <span class="clock-label">Local</span>
+                    <span class="clock-label">Clock 1 • Local</span>
                     <strong id="liveDigitalClock">00:00:00</strong>
                 </div>
                 <div class="clock-pill sobriety-pill" id="sobrietyClockPill">
-                    <span class="clock-label">Sobriety</span>
+                    <span class="clock-label">Clock 2 • Sobriety</span>
                     <strong id="sobrietyClockTimer">00:00:00</strong>
                     <span id="sobrietyHoursLabel" class="clock-sub">0 hrs (0s)</span>
                 </div>
-                <div class="clock-pill" id="midnightClockPill">
-                    <span class="clock-label">Midnight Reset</span>
+                <div class="clock-pill midnight-pill" id="midnightClockPill">
+                    <span class="clock-label">Clock 3 • Midnight Reset</span>
                     <strong id="midnightCountdownTimer">00:00:00</strong>
                 </div>
             </div>
@@ -1279,7 +1286,7 @@
                 <!-- Official Wave ID License Card -->
                 <div id="waveIdLicenseCard" class="wave-id-card" aria-label="Wave ID Card">
                     <div class="wave-id-top">
-                        <span class="wave-id-title">vorTechS WAVE • Official Swimmer ID</span>
+                        <span class="wave-id-title">vorTechS WAVE • Wave ID Card</span>
                         <span id="waveIdNumberBadge" class="wave-id-num-badge">ID #0001</span>
                     </div>
                     <div class="wave-id-body">
