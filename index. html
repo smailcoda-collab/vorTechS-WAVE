@@ -212,6 +212,50 @@
                 </div>
             </div>
 
+            <!-- Course Set (Tide Pledge), Evening Debrief, Chop Log & Deck Savings -->
+            <div class="card">
+                <h2>Course Set &amp; Evening Debrief</h2>
+                <div class="control-row">
+                    <input type="text" id="pledgeNoteInput" placeholder="Morning course setting (next 24h focus)...">
+                    <label class="inline-check">
+                        <input type="checkbox" id="pledgePostCheckbox"> Post to Wave Board
+                    </label>
+                    <button type="button" class="action-btn primary" onclick="logTidePledge(document.getElementById('pledgeNoteInput').value, document.getElementById('pledgePostCheckbox').checked)">Set Course</button>
+                </div>
+                <p id="pledgeStatusText" class="status-text">No course set yet today.</p>
+
+                <div class="control-row">
+                    <input type="text" id="debriefNoteInput" placeholder="Evening debrief (how did you hold your heading today?)...">
+                    <label class="inline-check">
+                        <input type="checkbox" id="debriefPostCheckbox"> Post to Wave Board
+                    </label>
+                    <button type="button" class="action-btn secondary" onclick="logEveningDebrief(document.getElementById('debriefNoteInput').value, document.getElementById('debriefPostCheckbox').checked)">Log Debrief</button>
+                </div>
+                <p id="debriefStatusText" class="status-text">No evening debrief logged yet today.</p>
+
+                <h3>Chop &amp; Trigger Log</h3>
+                <div class="control-row">
+                    <input type="text" id="chopTriggerInput" placeholder="Trigger (stress, boredom, social)...">
+                    <input type="number" id="chopIntensityInput" min="1" max="10" value="5" aria-label="Chop intensity 1 to 10">
+                    <input type="text" id="chopCopingInput" placeholder="Coping move used...">
+                    <label class="inline-check">
+                        <input type="checkbox" id="chopPostCheckbox"> Post to Wave Board
+                    </label>
+                    <button type="button" class="action-btn primary" onclick="logChopTrigger(document.getElementById('chopTriggerInput').value, document.getElementById('chopIntensityInput').value, document.getElementById('chopCopingInput').value, document.getElementById('chopPostCheckbox').checked)">Log Chop</button>
+                </div>
+                <div id="chopLogList" class="chop-log-list"></div>
+
+                <h3>Deck Savings (Daily Rate × Days on Tide)</h3>
+                <div class="control-row">
+                    <input type="number" id="dailyMoneyInput" min="0" step="0.01" placeholder="Daily $ saved" aria-label="Daily money saved">
+                    <input type="number" id="dailyHoursInput" min="0" step="0.5" placeholder="Daily hrs reclaimed" aria-label="Daily hours reclaimed">
+                    <input type="text" id="customUnitInput" placeholder="Custom counter label" aria-label="Custom counter label">
+                    <input type="number" id="dailyCustomInput" min="0" step="1" placeholder="Daily custom count" aria-label="Daily custom count">
+                    <button type="button" class="action-btn secondary" onclick="updateDeckSavingsConfig({ dailyMoney: document.getElementById('dailyMoneyInput').value, dailyHours: document.getElementById('dailyHoursInput').value, customUnit: document.getElementById('customUnitInput').value, dailyCustom: document.getElementById('dailyCustomInput').value })">Save Rates</button>
+                </div>
+                <p id="deckSavingsSummary" class="status-text">$0.00 saved • 0 hrs reclaimed • 0 Setbacks Avoided</p>
+            </div>
+
             <!-- Sticky Note Board -->
             <div class="card">
                 <div class="board-top-bar">
@@ -222,7 +266,7 @@
                         <button type="button" id="typewriterBtn" class="action-btn secondary" onclick="setNoteFontStyle('typewriter')">Typewriter</button>
                         <button type="button" id="stencilBtn" class="action-btn secondary" onclick="setNoteFontStyle('stencil')">Stencil</button>
                         <button type="button" id="serifBtn" class="action-btn secondary" onclick="setNoteFontStyle('serif')">Serif</button>
-                        <button type="button" class="action-btn secondary" onclick="setNoteFontStyle('standard')">Default Font</button>
+                        <button type="button" id="standardFontBtn" class="action-btn secondary" onclick="setNoteFontStyle('standard')">Default Font</button>
                     </div>
                 </div>
 
@@ -381,6 +425,9 @@
                         <select id="communityTagSelect" aria-label="Post tag">
                             <option value="Shout-Out">Shout-Out</option>
                             <option value="Check-In">Check-In</option>
+                            <option value="Tide Pledge">Tide Pledge</option>
+                            <option value="Evening Debrief">Evening Debrief</option>
+                            <option value="Chop Log">Chop Log</option>
                             <option value="Milestone">Milestone</option>
                             <option value="Anchor Needed">Anchor Needed</option>
                         </select>
