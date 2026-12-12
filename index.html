@@ -1,883 +1,1008 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>vorTechS WAVE • v6</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' http://localhost:11434 http://127.0.0.1:11434;">
+  <title>vorTechS WAVE • v6</title>
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-
-    <!-- Universal Image Lightbox (Note Photos, Wave ID Cards, Profile Photos, Crew Logos) -->
-    <div id="imageLightboxModal" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target===this) closeImageLightbox()">
-        <div class="lightbox-card">
-            <div class="lightbox-top">
-                <strong id="lightboxCaption" style="font-size: 0.9rem;">Expanded Photo</strong>
-                <button type="button" class="btn btn-secondary btn-xs" onclick="closeImageLightbox()">✕ Close</button>
-            </div>
-            <div class="lightbox-stage">
-                <img id="lightboxImg" class="lightbox-img" alt="Expanded photo preview">
-            </div>
-        </div>
+  <!-- Universal Image Lightbox (Note Photos, Wave ID Cards, Profile Photos, Crew Logos) -->
+  <div id="imageLightboxModal" class="lightbox-backdrop hidden" role="dialog" aria-modal="true"
+    onclick="if(event.target===this) closeImageLightbox()">
+    <div class="lightbox-card">
+      <div class="lightbox-top">
+        <strong id="lightboxCaption" style="font-size: 0.9rem;">Expanded Photo</strong>
+        <button type="button" class="btn btn-secondary btn-xs" onclick="closeImageLightbox()">✕ Close</button>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightboxImg" class="lightbox-img" alt="Expanded photo preview">
+      </div>
     </div>
+  </div>
 
-    <!-- Screen Lock Modal -->
-    <div id="lockScreenModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-        <div class="modal-box">
-            <div class="eyebrow">Screen Locked</div>
-            <h2 class="card-title">Enter Passcode to Unlock</h2>
-            <p class="card-sub">Your streak, notes, and settings stay protected locally.</p>
-            <div class="field-row" style="margin-top: 14px;">
-                <input type="password" id="unlockPinInput" class="input-clean" placeholder="Passcode" onkeydown="if(event.key==='Enter') unlockScreen()">
-                <button type="button" class="btn btn-primary" onclick="unlockScreen()">Unlock</button>
-            </div>
-            <p id="unlockErrorMsg" class="status-line" style="color: var(--accent-coral);"></p>
-        </div>
+  <!-- Screen Lock Modal -->
+  <div id="lockScreenModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="eyebrow">Screen Locked</div>
+      <h2 class="card-title">Enter Passcode to Unlock</h2>
+      <p class="card-sub">Your streak, notes, and settings stay protected locally.</p>
+      <div class="field-row" style="margin-top: 14px;">
+        <input type="password" id="unlockPinInput" class="input-clean" placeholder="Passcode"
+          onkeydown="if(event.key==='Enter') unlockScreen()">
+        <button type="button" class="btn btn-primary" onclick="unlockScreen()">Unlock</button>
+      </div>
+      <p id="unlockErrorMsg" class="status-line" style="color: var(--accent-coral);"></p>
     </div>
+  </div>
 
-    <!-- Monthly 3-Relapse Gate -->
-    <div id="subGateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-        <div class="modal-box">
-            <div class="eyebrow" style="color: var(--accent-coral);">Monthly Safeguard</div>
-            <h2 class="card-title">3 Monthly Extra Lives Used</h2>
-            <p class="card-sub">All 3 monthly Extra Lives were used this month. Restore 3 Extra Lives to continue.</p>
-            <div class="field-row" style="margin-top: 14px;">
-                <button type="button" class="btn btn-primary" onclick="restoreMonthlyLives()">Restore 3 Lives</button>
-            </div>
-        </div>
+  <!-- Monthly 3-Relapse Gate -->
+  <div id="subGateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="eyebrow" style="color: var(--accent-coral);">Monthly Safeguard</div>
+      <h2 class="card-title">3 Monthly Extra Lives Used</h2>
+      <p class="card-sub">All 3 monthly Extra Lives were used this month. Restore 3 Extra Lives to continue.</p>
+      <div class="field-row" style="margin-top: 14px;">
+        <button type="button" class="btn btn-primary" onclick="restoreMonthlyLives()">Restore 3 Lives</button>
+      </div>
     </div>
+  </div>
 
-    <!-- ================= 1. SLIM TOP BAR ================= -->
-    <header id="topBar" class="top-bar">
-        <div class="top-bar-inner">
-            <div class="brand-group">
-                <div class="avatar-chip" id="headerAvatarChip" onclick="openProfilePhotoPicker()" title="Click to change Profile Pic or open Harbor">🏄</div>
-                <div class="brand-meta">
-                    <span class="brand-name">vorTechS WAVE</span>
-                    <span id="tidePhaseText" class="tide-sub">vorTechS CREW • Dawn Tide</span>
-                </div>
-            </div>
-
-            <nav class="desktop-nav" aria-label="Primary Navigation">
-                <button type="button" class="nav-pill is-active" data-tab="today" onclick="switchView('today')">Today</button>
-                <button type="button" class="nav-pill" data-tab="steady" onclick="switchView('steady')">Steady</button>
-                <button type="button" class="nav-pill" data-tab="board" onclick="switchView('board')">Board</button>
-                <button type="button" class="nav-pill" data-tab="harbor" onclick="switchView('harbor')">Harbor</button>
-            </nav>
-
-            <div class="top-actions">
-                <div class="live-timer-pill" title="Live Sobriety Clock">
-                    <span>On Tide</span>
-                    <strong id="headerSobrietyClock">00:00:00</strong>
-                </div>
-                <button type="button" id="audioBtn" class="icon-btn" onclick="toggleOceanAudio()">Audio</button>
-                <button type="button" class="sos-btn" onclick="jumpToSteadySOS()">SOS</button>
-            </div>
+  <!-- ================= 1. SLIM TOP BAR ================= -->
+  <header id="topBar" class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand-group">
+        <div class="avatar-chip" id="headerAvatarChip" onclick="handleHeaderAvatarClick(this)"
+          title="Click to expand Profile Pic">🏄</div>
+        <div class="brand-meta">
+          <span class="brand-name">vorTechS WAVE</span>
+          <span id="tidePhaseText" class="tide-sub">vorTechS CREW • Dawn Tide</span>
         </div>
-    </header>
+      </div>
 
-    <!-- ================= MAIN WORKSPACE ================= -->
-    <main class="shell">
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <button type="button" class="nav-pill is-active" data-tab="today" onclick="switchView('today')">Today</button>
+        <button type="button" class="nav-pill" data-tab="steady" onclick="switchView('steady')">Steady</button>
+        <button type="button" class="nav-pill" data-tab="board" onclick="switchView('board')">Board</button>
+        <button type="button" class="nav-pill" data-tab="harbor" onclick="switchView('harbor')">Harbor</button>
+      </nav>
 
-        <!-- VIEW 1: TODAY -->
-        <section id="view-today" class="view-stack">
-            <div class="card card-hero">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">vorTechS CREW Member • Current Horizon</div>
-                        <h1 class="card-title" id="welcomeHeading">Welcome back, C0DA</h1>
-                        <p class="card-sub" id="localClockSub">Local 00:00:00 • Midnight reset in 00:00:00</p>
-                    </div>
-                    <span class="badge" id="streakDaysBadge">Streak 1d</span>
-                </div>
+      <div class="top-actions">
+        <div class="live-timer-pill" title="Live Sobriety Clock">
+          <span>On Tide</span>
+          <strong id="headerSobrietyClock">00:00:00</strong>
+        </div>
+        <button type="button" id="audioBtn" class="icon-btn" onclick="toggleOceanAudio()">Audio</button>
+        <button type="button" class="sos-btn" onclick="jumpToSteadySOS()">SOS</button>
+      </div>
+    </div>
+  </header>
 
-                <div class="hero-clock-banner">
-                    <div>
-                        <div class="eyebrow" style="margin-bottom:2px;">Live Sobriety Clock</div>
-                        <div id="heroSobrietyClock" class="hero-clock-digits">00:00:00</div>
-                    </div>
-                    <div id="heroHoursSub" class="hero-clock-sub">0 hrs clear</div>
-                </div>
+  <!-- ================= MAIN WORKSPACE ================= -->
+  <main class="shell">
 
-                <div class="hero-metrics">
-                    <div class="metric-tile">
-                        <span>Days on Tide</span>
-                        <strong id="daysCount">1</strong>
-                    </div>
-                    <div class="metric-tile">
-                        <span>Login Streak</span>
-                        <strong id="streakCount">1d</strong>
-                    </div>
-                    <div class="metric-tile">
-                        <span>Shells</span>
-                        <strong id="shellsCount">15</strong>
-                    </div>
-                    <div class="metric-tile">
-                        <span>Extra Lives</span>
-                        <strong id="livesCount">3/3</strong>
-                    </div>
-                </div>
+    <!-- VIEW 1: TODAY -->
+    <section id="view-today" class="view-stack">
+      <div class="card card-hero">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">vorTechS CREW Member • Current Horizon</div>
+            <h1 class="card-title" id="welcomeHeading">Welcome back, C0DA</h1>
+            <p class="card-sub" id="localClockSub">Local 00:00:00 • Midnight reset in 00:00:00</p>
+          </div>
+          <span class="badge" id="streakDaysBadge">Streak 1d</span>
+        </div>
 
-                <div class="progress-meta">
-                    <span>30-Day Horizon</span>
-                    <strong id="horizonPct">3%</strong>
-                </div>
-                <div class="progress-track">
-                    <div class="progress-fill" id="horizonBar" style="width: 3%;"></div>
-                </div>
+        <div class="hero-clock-banner">
+          <div>
+            <div class="eyebrow" style="margin-bottom:2px;">Live Sobriety Clock</div>
+            <div id="heroSobrietyClock" class="hero-clock-digits">00:00:00</div>
+          </div>
+          <div id="heroHoursSub" class="hero-clock-sub">0 hrs clear</div>
+        </div>
 
-                <details class="clean-drawer">
-                    <summary>
-                        <span>Start Date &amp; Bounce-Back Reset</span>
-                        <span id="startDateLabel">Today</span>
-                    </summary>
-                    <div class="drawer-body">
-                        <div class="field-row">
-                            <input type="date" id="startDateInput" class="input-clean" onchange="updateStartDate(this.value)">
-                            <button type="button" class="btn btn-secondary" onclick="triggerBounceBack(false)">Bounce-Back (-1 Life)</button>
-                            <button type="button" class="btn btn-danger" onclick="triggerBounceBack(true)">Reset Streak (-1 Life)</button>
-                        </div>
-                        <p id="bounceBackNote" class="status-line" style="margin-top:0;">3/3 monthly Extra Lives available.</p>
-                    </div>
-                </details>
+        <div class="hero-metrics">
+          <div class="metric-tile">
+            <span>Days on Tide</span>
+            <strong id="daysCount">1</strong>
+          </div>
+          <div class="metric-tile">
+            <span>Login Streak</span>
+            <strong id="streakCount">1d</strong>
+          </div>
+          <div class="metric-tile">
+            <span>Shells</span>
+            <strong id="shellsCount">15</strong>
+          </div>
+          <div class="metric-tile">
+            <span>Extra Lives</span>
+            <strong id="livesCount">3/3</strong>
+          </div>
+        </div>
+
+        <div class="progress-meta">
+          <span>30-Day Horizon</span>
+          <strong id="horizonPct">3%</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="horizonBar" style="width: 3%;"></div>
+        </div>
+
+        <details class="clean-drawer">
+          <summary>
+            <span>Start Date &amp; Bounce-Back Reset</span>
+            <span id="startDateLabel">Today</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="field-row">
+              <input type="date" id="startDateInput" class="input-clean" onchange="updateStartDate(this.value)">
+              <button type="button" class="btn btn-secondary" onclick="triggerBounceBack(false)">Bounce-Back (-1
+                Life)</button>
+              <button type="button" class="btn btn-danger" onclick="triggerBounceBack(true)">Reset Streak (-1
+                Life)</button>
+            </div>
+            <p id="bounceBackNote" class="status-line" style="margin-top:0;">3/3 monthly Extra Lives available.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Daily Check-In • Streak Shells</div>
+            <h2 class="card-title">Why You Are Holding the Line Today</h2>
+          </div>
+          <span id="anchorStatusBadge" class="badge">Check-In Due</span>
+        </div>
+
+        <div id="anchorQuoteDisplay" class="anchor-quote">
+          Stay clear-headed, keep my freedom and self-respect, and ride out urges without trading tomorrow for a
+          temporary escape.
+        </div>
+
+        <div id="anchorTagsRow" class="tag-row"></div>
+
+        <div class="field-row">
+          <input type="text" id="anchorEditInput" class="input-clean"
+            placeholder="Optional: refine today's anchor statement..."
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); confirmAnchorToday(); }">
+          <button type="button" id="confirmAnchorBtn" class="btn btn-primary" onclick="confirmAnchorToday()">Confirm
+            Today (+1 Shell)</button>
+        </div>
+        <p id="anchorRewardHint" class="status-line">Shells come strictly from daily check-ins and grow with your streak
+          (up to 15/day).</p>
+
+        <details class="clean-drawer">
+          <summary>
+            <span>Personal Reason Tags</span>
+            <span>+ Add / Edit</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="field-row">
+              <input type="text" id="newTagInput" class="input-clean" placeholder="e.g. Steady mornings, Save money"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); addAnchorTag(); }">
+              <button type="button" class="btn btn-secondary" onclick="addAnchorTag()">Add Tag</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Daily Reflection</div>
+            <h2 class="card-title">Next 24 Hours &amp; Savings</h2>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <input type="text" id="focusInput" class="input-clean" placeholder="Single focus for the next 24 hours..."
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveDailyFocus(); }">
+          <button type="button" class="btn btn-secondary" onclick="saveDailyFocus()">Set Focus</button>
+        </div>
+        <p id="focusStatusText" class="status-line">No 24-hour focus set yet.</p>
+
+        <details class="clean-drawer">
+          <summary>
+            <span>Evening Debrief</span>
+            <span id="debriefBadge">Optional</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="field-row">
+              <input type="text" id="debriefInput" class="input-clean"
+                placeholder="How did you handle today's ups and downs?"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveEveningDebrief(); }">
+              <button type="button" class="btn btn-secondary" onclick="saveEveningDebrief()">Save</button>
+            </div>
+            <p id="debriefStatusText" class="status-line" style="margin-top:0;">No debrief saved yet today.</p>
+          </div>
+        </details>
+
+        <details class="clean-drawer">
+          <summary>
+            <span>What You Are Saving</span>
+            <span id="savingsSummaryShort">$0.00 • 0 hrs</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="field-row">
+              <input type="number" id="dailyMoneyInput" class="input-clean" min="0" step="0.01"
+                placeholder="$ saved / day"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveSavingsRates(); }">
+              <input type="number" id="dailyHoursInput" class="input-clean" min="0" step="0.5"
+                placeholder="Hours reclaimed / day"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveSavingsRates(); }">
+              <button type="button" class="btn btn-secondary" onclick="saveSavingsRates()">Save Rates</button>
+            </div>
+            <div id="savingsBreakdownGrid" class="savings-horizon-grid"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">C0DA Quotes</div>
+        <p id="proverbDisplay" class="card-sub"
+          style="color: var(--text-primary); font-style: italic; margin-top: 6px;"></p>
+        <div class="field-row" style="margin-top: 10px;">
+          <button type="button" class="btn btn-secondary" onclick="nextCodaQuote()">Next C0DA Quote</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: STEADY -->
+    <section id="view-steady" class="view-stack hidden">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Immediate Interruption</div>
+            <h2 class="card-title">4-7-8 Tidal Breathwork</h2>
+            <p class="card-sub">Slow your nervous system down before making any decision.</p>
+          </div>
+          <button type="button" class="btn btn-danger" onclick="toggleSosDrawer()">SOS / Lines</button>
+        </div>
+
+        <div id="sosDrawerBox" class="anchor-quote hidden"
+          style="border-left-color: var(--accent-coral); background: rgba(251, 113, 133, 0.12);">
+          <strong>Rip Current SOS:</strong><br>
+          1. Stop arguing with the urge — change rooms or splash cold water on your face.<br>
+          2. Run one 4-7-8 breath cycle below.<br>
+          3. Call/Text <strong>988</strong> (Crisis Lifeline) • SAMHSA: <strong>1-800-662-4357</strong> • Emergency:
+          <strong>911</strong>
+        </div>
+
+        <div class="breath-center">
+          <div id="breathCircle" class="breath-circle" style="transform: scale(1);"></div>
+          <div id="breathStepTitle" class="breath-step-title">Ready • 4s Inhale / 7s Hold / 8s Exhale</div>
+          <button type="button" id="breathStartBtn" class="btn btn-primary" onclick="toggleBreathPacer()">Start
+            Pacer</button>
+        </div>
+      </div>
+
+      <div id="twentyOneResetCard" class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Grounding Reset</div>
+            <h2 class="card-title">21 Questions Mind Reset</h2>
+            <p class="card-sub">Step through grounding questions to interrupt urge loops.</p>
+          </div>
+          <span class="badge" id="q21CounterBadge">Q 1 / 21</span>
+        </div>
+        <div id="q21PromptBox" class="anchor-quote" style="margin-bottom: 10px;"></div>
+        <div class="field-row">
+          <button type="button" class="btn btn-primary" onclick="next21Question()">Next Question</button>
+          <button type="button" class="btn btn-secondary" onclick="reset21Questions()">Restart</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Friction Lock</div>
+            <h2 class="card-title">Cool-Off Pause &amp; Micro-Pivots</h2>
+            <p class="card-sub">Put an impulse behind a countdown or take a fast replacement move.</p>
+          </div>
+        </div>
+        <div class="field-row">
+          <input type="text" id="coolOffLabelInput" class="input-clean" placeholder="What urge are you pausing?"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); startCoolOff(); }">
+          <select id="coolOffMinsSelect" class="select-clean" style="max-width: 130px;">
+            <option value="10">10 mins</option>
+            <option value="15">15 mins</option>
+            <option value="30">30 mins</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="startCoolOff()">Start Pause</button>
+        </div>
+        <p id="coolOffReadout" class="status-line">No active pause timer.</p>
+
+        <details class="clean-drawer">
+          <summary>
+            <span>High-Risk Window Micro-Pivots</span>
+            <span>Relief Tool</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="field-row">
+              <select id="riskSelect" class="select-clean" onchange="renderRiskPivot()">
+                <option value="after-work">After Work / Transition Fatigue</option>
+                <option value="late-night">Late Night / Tired &amp; Alone</option>
+                <option value="boredom">Restless / Unstructured Downtime</option>
+                <option value="stress">Stress / Argument / Frustration</option>
+              </select>
+              <button type="button" class="btn btn-secondary" onclick="logRiskPivot()">Log Pivot</button>
+            </div>
+            <p id="riskPivotText" class="status-line" style="margin-top:0;"></p>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Quick Log</div>
+            <h2 class="card-title">Log an Urge &amp; What You Did Instead</h2>
+          </div>
+        </div>
+        <div class="field-row">
+          <input type="text" id="urgeTriggerInput" class="input-clean" placeholder="Trigger (e.g. stress, boredom)"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); quickLogUrge(); }">
+          <input type="number" id="urgeLevelInput" class="input-clean" min="1" max="10" value="6"
+            style="max-width: 86px;" title="Urge strength 1-10"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); quickLogUrge(); }">
+          <input type="text" id="urgeActionInput" class="input-clean" placeholder="Move you made instead"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); quickLogUrge(); }">
+          <button type="button" class="btn btn-secondary" onclick="quickLogUrge()">Log Urge</button>
+        </div>
+        <div id="urgeRecentList" class="drawer-body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Craving Coach • Local Ollama</div>
+            <h2 class="card-title">Lifeguard Finn</h2>
+            <p class="card-sub">Direct, honest support via local Ollama (<code>qwen2.5:0.5b</code>) with automatic
+              offline fallback.</p>
+          </div>
+          <div class="field-row" style="gap: 6px;">
+            <span class="badge" id="finnStatusBadge">Ollama: Checking...</span>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="checkOllamaHealth()">Ping Ollama</button>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="resetFinn()">Clear</button>
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-bottom: 10px;">
+          <input type="text" id="finnModelInput" class="input-clean" value="qwen2.5:0.5b"
+            placeholder="Ollama model name (e.g. qwen2.5:0.5b)" onchange="updateOllamaModel(this.value)">
+        </div>
+
+        <div id="finnThreadBox" class="finn-thread hidden"></div>
+
+        <div class="field-row">
+          <input type="text" id="finnInput" class="input-clean"
+            placeholder="Tell Finn what is hitting you right now (1–10)..."
+            onkeydown="if(event.key==='Enter') askFinn()">
+          <button type="button" id="finnSendBtn" class="btn btn-primary" onclick="askFinn()">Ask Finn</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: BOARD (Personal Notes & Community Wave Board) -->
+    <section id="view-board" class="view-stack hidden">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">vorTechS CREW • Expression &amp; Community</div>
+            <h2 class="card-title" id="boardHeading">C0DA's Board</h2>
+          </div>
+          <div class="segmented-bar">
+            <button type="button" id="subPersonalBtn" class="seg-btn is-active" onclick="switchBoardSub('personal')">My
+              Notes</button>
+            <button type="button" id="subFeedBtn" class="seg-btn" onclick="switchBoardSub('feed')">Community
+              Wave</button>
+          </div>
+        </div>
+
+        <!-- Sub-Pane 1: Personal Notes -->
+        <div id="boardPersonalPane">
+          <div class="field-row">
+            <input type="text" id="quickNoteInput" class="input-clean" placeholder="Print a reminder or win"
+              onkeydown="if(event.key==='Enter') addCleanNote()">
+            <select id="quickNoteRecipient" class="select-clean" style="max-width: 120px;">
+              <option value="@Myself">@Myself</option>
+              <option value="@Wave">@Wave</option>
+            </select>
+            <select id="quickNoteShape" class="select-clean" style="max-width: 145px;" title="Note Shape"
+              onchange="render()">
+              <option value="rect">Rect</option>
+              <option value="triangle" selected>Triangle</option>
+              <option value="cut-corner">Cut Corner</option>
+              <option value="slant-tag">Slant Tag</option>
+              <option value="pill">Pill</option>
+            </select>
+            <select id="quickNoteFont" class="select-clean" style="max-width: 145px;" title="Note Font Style"
+              onchange="render()">
+              <option value="default">Default</option>
+              <option value="shuffle">Shuffle</option>
+              <option value="typewriter">Typewriter</option>
+              <option value="stencil">Stencil</option>
+              <option value="serif">Serif</option>
+            </select>
+            <select id="quickNoteColor" class="select-clean" style="max-width: 120px;">
+              <option value="#7dd3fc">Sky</option>
+              <option value="#5eead4">Seafoam</option>
+              <option value="#fde047">Sun</option>
+              <option value="#fda4af">Coral</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="addCleanNote()">Pin Note</button>
+          </div>
+          <div class="field-row" style="margin-top: 8px;">
+            <input type="file" id="quickNotePhoto" accept="image/*" class="input-clean"
+              style="padding: 7px 10px; font-size: 0.8rem;">
+            <select id="boardBackdropSelect" class="select-clean" style="max-width: 170px;" title="Board Backdrop"
+              onchange="updateBoardBackdrop(this.value)">
+              <option value="default">Board: Custom / Reef</option>
+              <option value="glass">Board: Tide Glass</option>
+              <option value="sand">Board: Sunlit Sand</option>
+              <option value="kelp">Board: Kelp Night</option>
+            </select>
+            <label class="check-pill" for="quickNotePinOnCreate">
+              <input type="checkbox" id="quickNotePinOnCreate">
+              <span>📌 Pin on Create</span>
+            </label>
+          </div>
+
+          <div class="collage-toolbar">
+            <span class="card-sub" style="margin:0;">Drag ⠿ handle or use ◀/▶ to arrange cards in any order for your
+              collage:</span>
+            <div class="field-row" style="gap: 6px;">
+              <button type="button" id="pinnedOnlyToggleBtn" class="btn btn-secondary btn-xs"
+                onclick="togglePinnedOnlyFilter()">Pinned Only: Off</button>
+              <button type="button" id="collageLayoutBadge" class="badge" style="cursor: pointer;"
+                onclick="cycleCollageLayout()" title="Cycle collage layout">Collage 1/7 • Grid</button>
+              <button type="button" id="toggleCustomCollageBtn" class="btn btn-secondary btn-xs"
+                onclick="toggleCustomCollageBuilder()">+ Add Collage</button>
+              <button type="button" id="deleteCustomCollageBtn" class="btn btn-danger btn-xs hidden"
+                onclick="deleteCurrentCustomCollage()">Delete Custom</button>
+            </div>
+          </div>
+
+          <div class="collage-caption-bar">
+            <div class="collage-banner-title">
+              <span id="collageCaptionDisplay">Grid Collage</span>
+              <span class="badge" id="collageCaptionLayoutTag">Grid</span>
             </div>
 
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Daily Check-In • Streak Shells</div>
-                        <h2 class="card-title">Why You Are Holding the Line Today</h2>
-                    </div>
-                    <span id="anchorStatusBadge" class="badge">Check-In Due</span>
-                </div>
-
-                <div id="anchorQuoteDisplay" class="anchor-quote">
-                    Stay clear-headed, keep my freedom and self-respect, and ride out urges without trading tomorrow for a temporary escape.
-                </div>
-
-                <div id="anchorTagsRow" class="tag-row"></div>
-
-                <div class="field-row">
-                    <input type="text" id="anchorEditInput" class="input-clean" placeholder="Optional: refine today's anchor statement...">
-                    <button type="button" id="confirmAnchorBtn" class="btn btn-primary" onclick="confirmAnchorToday()">Confirm Today (+1 Shell)</button>
-                </div>
-                <p id="anchorRewardHint" class="status-line">Shells come strictly from daily check-ins and grow with your streak (up to 15/day).</p>
-
-                <details class="clean-drawer">
-                    <summary>
-                        <span>Personal Reason Tags</span>
-                        <span>+ Add / Edit</span>
-                    </summary>
-                    <div class="drawer-body">
-                        <div class="field-row">
-                            <input type="text" id="newTagInput" class="input-clean" placeholder="e.g. Steady mornings, Save money" onkeydown="if(event.key==='Enter') addAnchorTag()">
-                            <button type="button" class="btn btn-secondary" onclick="addAnchorTag()">Add Tag</button>
-                        </div>
-                    </div>
-                </details>
+            <div id="customCollageBuilderBox" class="custom-collage-builder hidden">
+              <div class="eyebrow" style="margin-bottom:0;">Create Custom Collage (Requires Unique Name + Unique Layout)
+              </div>
+              <div class="field-row">
+                <input type="text" id="newCollageNameInput" class="input-clean"
+                  placeholder="Unique collage name (e.g. Harbor Deck)..."
+                  onkeydown="if(event.key==='Enter') addCustomCollage()">
+                <select id="newCollageArrangementSelect" class="select-clean" style="max-width: 170px;"
+                  title="Arrangement">
+                  <option value="even-grid">Even Grid</option>
+                  <option value="featured-first">Featured Top Card</option>
+                  <option value="staggered-columns">Staggered Columns</option>
+                  <option value="fan-deck">Fan Deck</option>
+                  <option value="vertical-stack">Vertical Stack</option>
+                  <option value="horizontal-ribbon">Horizontal Ribbon</option>
+                </select>
+                <select id="newCollageColsSelect" class="select-clean" style="max-width: 118px;" title="Columns">
+                  <option value="1">1 Col</option>
+                  <option value="2" selected>2 Cols</option>
+                  <option value="3">3 Cols</option>
+                  <option value="4">4 Cols</option>
+                </select>
+                <select id="newCollageGapSelect" class="select-clean" style="max-width: 122px;" title="Card Spacing">
+                  <option value="8">Compact Gap</option>
+                  <option value="14" selected>Normal Gap</option>
+                  <option value="22">Wide Gap</option>
+                </select>
+                <select id="newCollageTiltSelect" class="select-clean" style="max-width: 132px;" title="Card Tilt">
+                  <option value="none">Flat Cards</option>
+                  <option value="slight" selected>Slight Tilt</option>
+                  <option value="dynamic">Dynamic Tilt</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-xs" onclick="addCustomCollage()">Save New
+                  Collage</button>
+              </div>
             </div>
 
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Daily Reflection</div>
-                        <h2 class="card-title">Next 24 Hours &amp; Savings</h2>
-                    </div>
+            <div class="field-row">
+              <input type="text" id="collageCaptionInput" class="input-clean"
+                placeholder="Subtitle / note for this collage..."
+                onkeydown="if(event.key==='Enter') saveCollageCaption()">
+              <button type="button" class="btn btn-secondary btn-xs" onclick="saveCollageCaption()">Save Note</button>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="resetCollageCaption()">Reset</button>
+              <button type="button" id="copyCollageSummaryBtn" class="btn btn-primary btn-xs"
+                onclick="copyCollageSummary()">Copy Summary</button>
+            </div>
+            <p id="collageSummaryStatus" class="status-line" style="margin-top:0;"></p>
+          </div>
+
+          <div id="cleanNotesGrid" class="board-canvas"></div>
+        </div>
+
+        <!-- Sub-Pane 2: Community Wave Board + Wave ID Card + Weekly Top-3 Logo Draw + vorTechS CREW Showcase -->
+        <div id="boardFeedPane" class="hidden">
+          <!-- Standalone vorTechS CREW Wave ID Card -->
+          <div class="wave-id-card" aria-label="vorTechS CREW Wave ID Card">
+            <img id="swimmerIdPhotoImg" class="id-card-photo expandable-photo" alt="vorTechS CREW Wave ID Photo"
+              title="Click to expand Wave ID photo">
+            <div class="wave-id-meta">
+              <div class="eyebrow" style="margin-bottom:0;">vorTechS CREW • Official Wave ID Card</div>
+              <strong style="font-size: 1rem;" id="swimmerIdCardName">C0DA • vorTechS CREW Member Pass</strong>
+              <span class="card-sub" id="waveIdHandleSub" style="margin-top:0;">@c0da • Holding the Line on vorTechS
+                WAVE</span>
+              <div class="wave-id-pills">
+                <span class="badge is-done" id="waveIdDaysBadge">Day 1 on Tide</span>
+                <span class="badge" id="waveIdStreakBadge">Streak 1d</span>
+                <span class="badge is-gold" id="waveIdShellsBadge">15 Shells</span>
+              </div>
+            </div>
+            <div class="field-row" style="gap: 6px;">
+              <label class="btn btn-primary btn-xs" style="cursor: pointer;">
+                + ID Photo
+                <input type="file" accept="image/*" class="hidden" onchange="uploadIdCardPhoto(this)">
+              </label>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="openProfilePhotoPicker()">Change Profile
+                Pic</button>
+            </div>
+          </div>
+
+          <div class="crew-showcase-grid" style="margin-top: 12px;">
+            <!-- Card A: vorTechS CREW Logo Slideshow (Uploaded Logos Only) -->
+            <div id="crewSlideshowCard" class="crew-media-card">
+              <div class="card-header-row" style="margin-bottom: 0;">
+                <div>
+                  <div class="eyebrow" style="margin-bottom: 1px;">vorTechS CREW</div>
+                  <strong style="font-size: 0.96rem;">Crew Logo Slideshow</strong>
                 </div>
+                <span class="badge" id="crewSlideCounter">0 Logos</span>
+              </div>
 
-                <div class="field-row">
-                    <input type="text" id="focusInput" class="input-clean" placeholder="Single focus for the next 24 hours...">
-                    <button type="button" class="btn btn-secondary" onclick="saveDailyFocus()">Set Focus</button>
+              <div class="crew-stage-box" onclick="handleCrewSlideshowStageClick(event, this)"
+                title="Click to expand logo">
+                <div id="crewSlidePillRow" class="crew-stage-pill-row hidden"></div>
+                <img id="crewSlideImg" class="crew-logo-img expandable-photo hidden" alt="vorTechS CREW Logo"
+                  title="Click to expand logo">
+                <div id="crewSlideEmptyState">
+                  <div class="crew-slide-caption" style="margin-top:0;">No Logos Uploaded Yet</div>
+                  <div class="crew-slide-sub">Tap "+ Add Logo" below to upload your logos.</div>
                 </div>
-                <p id="focusStatusText" class="status-line">No 24-hour focus set yet.</p>
+                <div id="crewSlideTitle" class="crew-slide-caption hidden"></div>
+                <div id="crewSlideSub" class="crew-slide-sub hidden"></div>
+                <div id="crewSlideDots" class="crew-dots"></div>
+              </div>
 
-                <details class="clean-drawer">
-                    <summary>
-                        <span>Evening Debrief</span>
-                        <span id="debriefBadge">Optional</span>
-                    </summary>
-                    <div class="drawer-body">
-                        <div class="field-row">
-                            <input type="text" id="debriefInput" class="input-clean" placeholder="How did you handle today's ups and downs?">
-                            <button type="button" class="btn btn-secondary" onclick="saveEveningDebrief()">Save</button>
-                        </div>
-                        <p id="debriefStatusText" class="status-line" style="margin-top:0;">No debrief saved yet today.</p>
-                    </div>
-                </details>
-
-                <details class="clean-drawer">
-                    <summary>
-                        <span>What You Are Saving</span>
-                        <span id="savingsSummaryShort">$0.00 • 0 hrs</span>
-                    </summary>
-                    <div class="drawer-body">
-                        <div class="field-row">
-                            <input type="number" id="dailyMoneyInput" class="input-clean" min="0" step="0.01" placeholder="$ saved / day">
-                            <input type="number" id="dailyHoursInput" class="input-clean" min="0" step="0.5" placeholder="Hours reclaimed / day">
-                            <button type="button" class="btn btn-secondary" onclick="saveSavingsRates()">Save Rates</button>
-                        </div>
-                    </div>
-                </details>
+              <div class="crew-controls">
+                <div class="field-row" style="gap: 5px;">
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="stepCrewSlide(-1)">◀ Prev</button>
+                  <button type="button" id="crewSlideAutoBtn" class="btn btn-secondary btn-xs"
+                    onclick="toggleCrewSlideAuto()">Pause</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="stepCrewSlide(1)">Next ▶</button>
+                </div>
+                <div class="field-row" style="gap: 5px;">
+                  <select id="dailyLogoCycleSelect" class="select-clean"
+                    style="padding: 5px 8px; font-size: 0.74rem; max-width: 118px;"
+                    title="Rolling Daily Logo Cycle Size" onchange="updateDailyLogoCycleLimit(this.value)">
+                    <option value="7">Cycle: 7</option>
+                    <option value="14" selected>Cycle: 14</option>
+                    <option value="21">Cycle: 21</option>
+                    <option value="30">Cycle: 30</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="clearCustomCrewLogos()">Clear
+                    Logos</button>
+                  <label class="btn btn-primary btn-xs" style="cursor: pointer;">
+                    + Add Logo
+                    <input type="file" accept="image/*" class="hidden" onchange="uploadCrewLogo(this)">
+                  </label>
+                </div>
+              </div>
+              <p id="logoUploadStatus" class="status-line" style="margin-top:0;"></p>
             </div>
 
-            <div class="card">
-                <div class="eyebrow">C0DA Quotes</div>
-                <p id="proverbDisplay" class="card-sub" style="color: var(--text-primary); font-style: italic; margin-top: 6px;"></p>
-                <div class="field-row" style="margin-top: 10px;">
-                    <button type="button" class="btn btn-secondary" onclick="nextCodaQuote()">Next C0DA Quote</button>
+            <!-- Card B: vorTechS CREW Video Snippets (Auto-Cycle + Pace + IndexedDB Persistent) -->
+            <div class="crew-media-card">
+              <div class="card-header-row" style="margin-bottom: 0;">
+                <div>
+                  <div class="eyebrow" style="margin-bottom: 1px;">vorTechS CREW • Auto-Cycle Vault</div>
+                  <strong style="font-size: 0.96rem;">Crew Video Snippets</strong>
                 </div>
+                <span class="badge" id="crewReelBadge">Clip 1 / 3</span>
+              </div>
+
+              <div class="crew-stage-box" style="padding: 0;">
+                <canvas id="crewReelCanvas" class="crew-video-canvas" width="420" height="220"></canvas>
+                <video id="crewCustomVideo" class="crew-video-el hidden" controls playsinline
+                  onended="handleCustomVideoEnded()"></video>
+                <div class="crew-reel-overlay">
+                  <span id="crewReelTitle">REEL 01 • Dawn Break Lineup</span>
+                  <span id="crewReelTime">AUTO-CYCLE • 1x</span>
+                </div>
+              </div>
+
+              <div class="crew-controls">
+                <div class="field-row" style="gap: 5px;">
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="switchCrewReel(-1)">◀ Clip</button>
+                  <button type="button" id="crewReelPlayBtn" class="btn btn-secondary btn-xs"
+                    onclick="toggleCrewReelPlay()">Pause</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="switchCrewReel(1)">Clip ▶</button>
+                  <select id="crewReelPaceSelect" class="select-clean"
+                    style="padding: 5px 7px; font-size: 0.73rem; max-width: 102px;"
+                    title="Auto-Cycle Pace for Built-In Reels" onchange="updateReelCyclePace(this.value)">
+                    <option value="0.5">Pace: 0.5x</option>
+                    <option value="1" selected>Pace: 1x</option>
+                    <option value="2">Pace: 2x</option>
+                  </select>
+                </div>
+                <div class="field-row" style="gap: 5px;">
+                  <button type="button" id="deleteCrewVideoBtn" class="btn btn-secondary btn-xs hidden"
+                    onclick="deleteCurrentCrewVideo()">Delete Clip</button>
+                  <label class="btn btn-primary btn-xs" style="cursor: pointer;">
+                    + Video Clip
+                    <input type="file" accept="video/*" class="hidden" onchange="uploadCrewVideo(this)">
+                  </label>
+                </div>
+              </div>
             </div>
-        </section>
+          </div>
 
-        <!-- VIEW 2: STEADY -->
-        <section id="view-steady" class="view-stack hidden">
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Immediate Interruption</div>
-                        <h2 class="card-title">4-7-8 Tidal Breathwork</h2>
-                        <p class="card-sub">Slow your nervous system down before making any decision.</p>
-                    </div>
-                    <button type="button" class="btn btn-danger" onclick="toggleSosDrawer()">SOS / Lines</button>
-                </div>
+          <!-- Weekly Top-3 CREW Logo Draw (First-to-Tie Wins) -->
+          <div class="weekly-draw-box">
+            <div class="card-header-row" style="margin-bottom: 0;">
+              <div>
+                <div class="eyebrow" style="margin-bottom: 1px; color: var(--accent-amber);">Weekly CREW Logo Draw</div>
+                <strong style="font-size: 0.95rem;">Top 3 Scores • Sunday Spotlight Winner Lock</strong>
+              </div>
+              <span class="badge is-gold" id="weeklyWinnerBadge">Pool Ready</span>
+            </div>
+            <p class="card-sub" style="margin-top:0;">
+              All users—both people in recovery and supporters—are <strong>vorTechS CREW</strong> members. One winner is
+              drawn from the Top 3 weekly scores (earliest timestamp wins any tie) to submit a custom
+              <strong>vorTechS</strong> logo that stays pinned on screen for <strong>all of Sunday</strong> to kick off
+              the week.
+            </p>
+            <div id="top3LadderGrid" class="top3-ladder"></div>
+            <div class="field-row">
+              <button type="button" class="btn btn-primary btn-xs" onclick="runWeeklyLogoDraw()">Draw Weekly
+                Winner</button>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="boostMyCrewScore()">+1 Weekly CREW
+                Point</button>
+              <button type="button" id="sundayPreviewToggleBtn" class="btn btn-secondary btn-xs"
+                onclick="toggleSundayPreview()">Preview Sunday Lock</button>
+              <label class="btn btn-secondary btn-xs" style="cursor: pointer;">
+                Submit Winning Logo
+                <input type="file" accept="image/*" class="hidden" onchange="submitWinnerCrewLogo(this)">
+              </label>
+            </div>
+            <p id="weeklyDrawStatus" class="status-line" style="margin-top:0;"></p>
+          </div>
 
-                <div id="sosDrawerBox" class="anchor-quote hidden" style="border-left-color: var(--accent-coral); background: rgba(251, 113, 133, 0.12);">
-                    <strong>Rip Current SOS:</strong><br>
-                    1. Stop arguing with the urge — change rooms or splash cold water on your face.<br>
-                    2. Run one 4-7-8 breath cycle below.<br>
-                    3. Call/Text <strong>988</strong> (Crisis Lifeline) • SAMHSA: <strong>1-800-662-4357</strong> • Emergency: <strong>911</strong>
-                </div>
+          <!-- Search vorTechS CREW Members -->
+          <div class="swimmer-search-box">
+            <div class="card-header-row" style="margin-bottom: 0;">
+              <div>
+                <div class="eyebrow" style="margin-bottom: 1px;">vorTechS CREW Directory</div>
+                <strong style="font-size: 0.94rem;">Search CREW Members &amp; Wave Posts</strong>
+              </div>
+              <span class="badge" id="swimmerMatchCount">Showing all</span>
+            </div>
+            <div class="field-row">
+              <input type="search" id="swimmerSearchInput" class="input-clean"
+                placeholder="Search CREW member name, @handle, or #tag..." oninput="renderSwimmerSearch()">
+              <button type="button" class="btn btn-secondary btn-xs" onclick="clearSwimmerSearch()">Clear
+                Search</button>
+            </div>
+            <div id="swimmerDirectoryChips" class="swimmer-chip-row"></div>
+          </div>
 
-                <div class="breath-center">
-                    <div id="breathCircle" class="breath-circle" style="transform: scale(1);"></div>
-                    <div id="breathStepTitle" class="breath-step-title">Ready • 4s Inhale / 7s Hold / 8s Exhale</div>
-                    <button type="button" id="breathStartBtn" class="btn btn-primary" onclick="toggleBreathPacer()">Start Pacer</button>
+          <div class="field-row" style="margin-top: 12px;">
+            <select id="feedTagSelect" class="select-clean" style="max-width: 145px;">
+              <option value="#CheckIn">#CheckIn</option>
+              <option value="#Milestone">#Milestone</option>
+              <option value="#UrgePassed">#UrgePassed</option>
+              <option value="#CrewShoutout">#CrewShoutout</option>
+            </select>
+            <select id="feedColorSelect" class="select-clean" style="max-width: 130px;" title="Wave Post Color">
+              <option value="#c4b5fd">Lavender</option>
+              <option value="#fdba74">Tangerine</option>
+              <option value="#bef264">Lime</option>
+              <option value="#f9a8d4">Rose</option>
+            </select>
+            <input type="text" id="feedPostInput" class="input-clean"
+              placeholder="Drop a check-in or encouragement for the vorTechS CREW..."
+              onkeydown="if(event.key==='Enter') publishWavePost()">
+            <button type="button" class="btn btn-primary" onclick="publishWavePost()">Post to Wave</button>
+          </div>
+          <div id="waveFeedList" class="feed-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: HARBOR (Reef, Locker, Bored Breakers & Settings) -->
+    <section id="view-harbor" class="view-stack hidden">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <div class="eyebrow">Harbor Hub</div>
+            <h2 class="card-title">Reef, Locker &amp; Bored Breakers</h2>
+            <p class="card-sub">Spend streak Shells in the Locker; Bored Breakers give 0 Shells and exist purely for
+              distraction.</p>
+          </div>
+          <div class="harbor-corner-stats" aria-label="Shells and Extra Lives">
+            <span class="badge is-done" id="harborShellsBadge">🐚 Shells: 15</span>
+            <span class="badge is-coral" id="harborLivesBadge">❤️ Extra Lives: 3/3</span>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <div class="segmented-bar">
+            <button type="button" id="harborReefBtn" class="seg-btn is-active" onclick="switchHarborTab('reef')">Reef
+              &amp; Locker</button>
+            <button type="button" id="harborGamesBtn" class="seg-btn" onclick="switchHarborTab('games')">Bored
+              Breakers</button>
+            <button type="button" id="harborSettingsBtn" class="seg-btn" onclick="switchHarborTab('settings')">Settings
+              &amp; Lock</button>
+          </div>
+        </div>
+
+        <!-- Harbor Tab 1: Reef & Locker -->
+        <div id="harborReefPane">
+          <div class="card-header-row" style="margin-bottom: 8px;">
+            <span class="card-sub" style="margin:0;">Equipped reef &amp; avatar items appear here:</span>
+            <span class="badge" id="reefZoneBadge">Sunlight Zone</span>
+          </div>
+          <div class="reef-box" id="reefPreviewBox"></div>
+          <div id="lockerGrid" class="locker-grid"></div>
+        </div>
+
+        <!-- Harbor Tab 2: Bored Breakers (Pure Distraction — 0 Shells) -->
+        <div id="harborGamesPane" class="hidden">
+          <div class="field-row" style="margin-bottom: 10px;">
+            <button type="button" id="gameBubblesBtn" class="btn btn-primary" onclick="selectGame('bubbles')">Tide
+              Reflex</button>
+            <button type="button" id="gameClick5Btn" class="btn btn-secondary" onclick="selectGame('click5')">5s Click
+              Speed</button>
+            <button type="button" id="gameMemoryBtn" class="btn btn-secondary" onclick="selectGame('memory')">Wave
+              Memory</button>
+            <button type="button" id="gameOracleBtn" class="btn btn-secondary" onclick="selectGame('oracle')">Tide
+              Oracle</button>
+            <button type="button" id="gameGuessBtn" class="btn btn-secondary" onclick="selectGame('guess10')">Guess
+              1–10</button>
+          </div>
+
+          <!-- Game A: Tide Reflex (Ends if a bubble reaches the top) -->
+          <div id="gamePanelBubbles" class="game-stage">
+            <div class="card-header-row" style="margin-bottom: 6px;">
+              <div>
+                <strong>Tide Reflex</strong>
+                <div class="card-sub">Pop bubbles before one hits the top line—if a bubble reaches the top, the game
+                  ends (0 Shells).</div>
+              </div>
+              <span class="badge" id="bubbleScoreBadge">Score: 0</span>
+            </div>
+            <div class="field-row">
+              <button type="button" id="bubbleToggleBtn" class="btn btn-primary" onclick="toggleBubbleGame()">Start
+                Round</button>
+            </div>
+            <div id="bubbleArena" class="bubble-arena"></div>
+            <p id="bubbleStatusText" class="status-line">Top line = game over. Start a round to play.</p>
+          </div>
+
+          <!-- Game B: 5-Second Mouse Click Speed Game -->
+          <div id="gamePanelClick5" class="game-stage hidden">
+            <div class="card-header-row" style="margin-bottom: 6px;">
+              <div>
+                <strong>5s Click Speed</strong>
+                <div class="card-sub">Click as fast as you can in 5.0 seconds to count total clicks for pure distraction
+                  (0 Shells).</div>
+              </div>
+              <span class="badge" id="click5TimeBadge">Time: 5.0s</span>
+            </div>
+            <div class="field-row">
+              <button type="button" id="click5StartBtn" class="btn btn-primary" onclick="startClick5Game()">Start 5s
+                Sprint</button>
+              <span class="badge" id="click5CountBadge">Clicks: 0</span>
+            </div>
+            <button type="button" id="click5PadBtn" class="click-pad-btn" disabled onclick="registerClick5Hit()">
+              CLICK FAST (5.0s)
+            </button>
+            <p id="click5ResultText" class="status-line">Press "Start 5s Sprint" then hammer the pad for 5 seconds.</p>
+          </div>
+
+          <!-- Game C: Wave Memory (6 Pairs = 12 Cards) -->
+          <div id="gamePanelMemory" class="game-stage hidden">
+            <div class="card-header-row" style="margin-bottom: 6px;">
+              <div>
+                <strong>Wave Memory</strong>
+                <div class="card-sub">Match all 6 ocean pairs (12 cards) to occupy your mind (0 Shells).</div>
+              </div>
+              <span class="badge" id="memStatusBadge">Pairs: 0 / 6</span>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="initMemoryGame()">Shuffle Board</button>
+            <div id="memoryGrid" class="memory-grid"></div>
+          </div>
+
+          <!-- Game D: Tide Oracle (Yes / No) -->
+          <div id="gamePanelOracle" class="game-stage hidden">
+            <div class="card-header-row" style="margin-bottom: 6px;">
+              <div>
+                <strong>Tide Oracle (Yes / No)</strong>
+                <div class="card-sub">Strictly for fun—never use a coin-flip oracle for sobriety choices (0 Shells).
                 </div>
+              </div>
+              <span class="badge">Fun Only</span>
+            </div>
+            <div class="field-row">
+              <input type="text" id="oracleQuestionInput" class="input-clean"
+                placeholder="Ask a light yes/no question (e.g. Should I go for a walk?)..."
+                onkeydown="if(event.key==='Enter') askTideOracle()">
+              <button type="button" class="btn btn-primary" onclick="askTideOracle()">Consult Tide</button>
+            </div>
+            <div id="oracleAnswerBox" class="anchor-quote" style="margin-top: 10px; margin-bottom: 0;">Ask any light
+              question above and tap Consult Tide.</div>
+          </div>
+
+          <!-- Game E: Guess the Number (1–10) -->
+          <div id="gamePanelGuess10" class="game-stage hidden">
+            <div class="card-header-row" style="margin-bottom: 6px;">
+              <div>
+                <strong>Guess the Number (1–10)</strong>
+                <div class="card-sub">Find the hidden tide number between 1 and 10 (0 Shells).</div>
+              </div>
+              <span class="badge" id="guessTriesBadge">Tries: 0</span>
+            </div>
+            <div id="guessFeedbackBox" class="anchor-quote" style="margin-bottom: 8px;">Pick a number from 1 to 10
+              below.</div>
+            <div id="guessPadGrid" class="num-pad-grid"></div>
+            <div class="field-row" style="margin-top: 10px;">
+              <button type="button" class="btn btn-secondary" onclick="initGuess10Game()">New Number</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Harbor Tab 3: Settings & Screen Lock -->
+        <div id="harborSettingsPane" class="hidden">
+          <div class="settings-grid">
+            <label class="setting-item">
+              Display Name
+              <input type="text" id="settingsNameInput" class="input-clean" value="C0DA"
+                onchange="updateProfileName(this.value)">
+            </label>
+            <div class="setting-item">
+              <span>Profile / Avatar Photo</span>
+              <div class="profile-pic-row">
+                <img id="settingsProfileThumb" class="profile-thumb-preview profile-photo" alt="Profile Pic Preview"
+                  title="Click to expand profile pic"
+                  onclick="openImageLightbox(this.src, `${state.userName || 'C0DA'} • Profile Pic`, this)">
+                <input type="file" id="profilePhotoInput" accept="image/*" class="input-clean"
+                  style="padding: 6px 8px; font-size: 0.78rem;" onchange="uploadProfilePhoto(this)">
+              </div>
+            </div>
+            <div class="setting-item">
+              <span>Top Bar Color</span>
+              <button type="button" id="topColorBtn" class="color-rect-btn" style="background:#07284a;"
+                onclick="openColorWheelPopover('ceiling')" title="Open full-palette color wheel">
+                <span id="topColorHexLabel">#07284A</span>
+                <span>🎨 Wheel</span>
+              </button>
+            </div>
+            <div class="setting-item">
+              <span>Board Color</span>
+              <button type="button" id="boardColorBtn" class="color-rect-btn" style="background:#062547;"
+                onclick="openColorWheelPopover('board')" title="Open full-palette color wheel">
+                <span id="boardColorHexLabel">#062547</span>
+                <span>🎨 Wheel</span>
+              </button>
+            </div>
+            <div class="setting-item">
+              <span>Reef Color</span>
+              <button type="button" id="reefColorBtn" class="color-rect-btn" style="background:#062b52;"
+                onclick="openColorWheelPopover('reef')" title="Open full-palette color wheel">
+                <span id="reefColorHexLabel">#062B52</span>
+                <span>🎨 Wheel</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Full-Palette Color Wheel Popover -->
+          <div id="colorWheelPopover" class="color-wheel-popover hidden" role="dialog"
+            aria-label="Full Palette Color Wheel">
+            <div class="card-header-row" style="margin-bottom:0;">
+              <div>
+                <div class="eyebrow" style="margin-bottom:1px;">Full-Palette Color Wheel</div>
+                <strong id="colorWheelTargetTitle" style="font-size:0.94rem;">Customize Top Bar Color</strong>
+              </div>
+              <button type="button" class="btn btn-primary btn-xs" onclick="closeColorWheelPopover()">Done</button>
             </div>
 
-            <div id="twentyOneResetCard" class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Grounding Reset • Under Breathing &amp; SOS</div>
-                        <h2 class="card-title">21 Questions Mind Reset</h2>
-                        <p class="card-sub">Step through grounding questions to interrupt urge loops.</p>
-                    </div>
-                    <span class="badge" id="q21CounterBadge">Q 1 / 21</span>
+            <div class="color-wheel-layout">
+              <div id="colorWheelWrap" class="color-wheel-wrap" title="Drag or click anywhere on the color wheel">
+                <canvas id="colorWheelCanvas" class="color-wheel-canvas" width="184" height="184"></canvas>
+                <div id="colorWheelCursor" class="color-wheel-cursor"></div>
+              </div>
+
+              <div class="color-wheel-side">
+                <div id="colorWheelPreviewStrip" class="color-preview-strip" style="background:#07284a;">
+                  <span>Selected Color</span>
+                  <span id="colorWheelPreviewHex">#07284A</span>
                 </div>
-                <div id="q21PromptBox" class="anchor-quote" style="margin-bottom: 10px;"></div>
-                <div class="field-row">
-                    <button type="button" class="btn btn-primary" onclick="next21Question()">Next Question</button>
-                    <button type="button" class="btn btn-secondary" onclick="reset21Questions()">Restart</button>
+
+                <label class="setting-item" style="gap:4px;">
+                  <span>Brightness (<span id="colorWheelValPct">29%</span>)</span>
+                  <input type="range" id="colorWheelBrightnessSlider" class="color-val-slider" min="5" max="100"
+                    value="29" oninput="handleColorWheelBrightness(this.value)">
+                </label>
+
+                <div class="field-row" style="gap:6px;">
+                  <input type="text" id="colorWheelHexInput" class="input-clean" maxlength="7" value="#07284a"
+                    placeholder="#000000" style="padding:7px 10px; font-family:monospace;"
+                    oninput="handleColorWheelHexInput(this.value)">
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="resetActiveColorSlot()">Reset
+                    Default</button>
                 </div>
+              </div>
             </div>
+          </div>
 
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Friction Lock</div>
-                        <h2 class="card-title">Cool-Off Pause &amp; Micro-Pivots</h2>
-                        <p class="card-sub">Put an impulse behind a countdown or take a fast replacement move.</p>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <input type="text" id="coolOffLabelInput" class="input-clean" placeholder="What urge are you pausing?">
-                    <select id="coolOffMinsSelect" class="select-clean" style="max-width: 130px;">
-                        <option value="10">10 mins</option>
-                        <option value="15">15 mins</option>
-                        <option value="30">30 mins</option>
-                    </select>
-                    <button type="button" class="btn btn-primary" onclick="startCoolOff()">Start Pause</button>
-                </div>
-                <p id="coolOffReadout" class="status-line">No active pause timer.</p>
-
-                <details class="clean-drawer">
-                    <summary>
-                        <span>High-Risk Window Micro-Pivots</span>
-                        <span>Relief Tool</span>
-                    </summary>
-                    <div class="drawer-body">
-                        <div class="field-row">
-                            <select id="riskSelect" class="select-clean" onchange="renderRiskPivot()">
-                                <option value="after-work">After Work / Transition Fatigue</option>
-                                <option value="late-night">Late Night / Tired &amp; Alone</option>
-                                <option value="boredom">Restless / Unstructured Downtime</option>
-                                <option value="stress">Stress / Argument / Frustration</option>
-                            </select>
-                            <button type="button" class="btn btn-secondary" onclick="logRiskPivot()">Log Pivot</button>
-                        </div>
-                        <p id="riskPivotText" class="status-line" style="margin-top:0;"></p>
-                    </div>
-                </details>
+          <details class="clean-drawer" open>
+            <summary>
+              <span>Local Passcode Lock</span>
+              <span id="lockStatusLabel">Off</span>
+            </summary>
+            <div class="drawer-body">
+              <div class="field-row">
+                <input type="password" id="newPinInput" class="input-clean" placeholder="Set or update passcode...">
+                <button type="button" class="btn btn-secondary" onclick="savePinCode()">Save PIN</button>
+                <button type="button" class="btn btn-primary" onclick="lockNow()">Lock Now</button>
+              </div>
             </div>
+          </details>
 
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Quick Log</div>
-                        <h2 class="card-title">Log an Urge &amp; What You Did Instead</h2>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <input type="text" id="urgeTriggerInput" class="input-clean" placeholder="Trigger (e.g. stress, boredom)">
-                    <input type="number" id="urgeLevelInput" class="input-clean" min="1" max="10" value="6" style="max-width: 86px;" title="Urge strength 1-10">
-                    <input type="text" id="urgeActionInput" class="input-clean" placeholder="Move you made instead">
-                    <button type="button" class="btn btn-secondary" onclick="quickLogUrge()">Log Urge</button>
-                </div>
-                <div id="urgeRecentList" class="drawer-body"></div>
+          <details class="clean-drawer" open>
+            <summary>
+              <span>JSON Backup &amp; Restore</span>
+              <span>Local File</span>
+            </summary>
+            <div class="drawer-body">
+              <div class="field-row">
+                <button type="button" class="btn btn-primary" onclick="exportBackupJson()">Export JSON Backup</button>
+                <label class="btn btn-secondary" style="cursor: pointer;">
+                  Import JSON Backup
+                  <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden"
+                    onchange="importBackupJson(this)">
+                </label>
+              </div>
+              <p id="backupStatusText" class="status-line" style="margin-top:0;">Saves streak, notes, reef items, custom
+                collages, and community wave posts as JSON (video clips stay in IndexedDB).</p>
             </div>
+          </details>
+        </div>
+      </div>
+    </section>
 
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Craving Coach • Local Ollama</div>
-                        <h2 class="card-title">Lifeguard Finn</h2>
-                        <p class="card-sub">Direct, honest support via local Ollama (<code>qwen2.5:0.5b</code>) with automatic offline fallback.</p>
-                    </div>
-                    <div class="field-row" style="gap: 6px;">
-                        <span class="badge" id="finnStatusBadge">Ollama: Checking...</span>
-                        <button type="button" class="btn btn-secondary btn-xs" onclick="checkOllamaHealth()">Ping Ollama</button>
-                        <button type="button" class="btn btn-secondary btn-xs" onclick="resetFinn()">Clear</button>
-                    </div>
-                </div>
+  </main>
 
-                <div class="field-row" style="margin-bottom: 10px;">
-                    <input type="text" id="finnModelInput" class="input-clean" value="qwen2.5:0.5b" placeholder="Ollama model name (e.g. qwen2.5:0.5b)" onchange="updateOllamaModel(this.value)">
-                </div>
-
-                <div id="finnThreadBox" class="finn-thread hidden"></div>
-
-                <div class="field-row">
-                    <input type="text" id="finnInput" class="input-clean" placeholder="Tell Finn what is hitting you right now (1–10)..." onkeydown="if(event.key==='Enter') askFinn()">
-                    <button type="button" id="finnSendBtn" class="btn btn-primary" onclick="askFinn()">Ask Finn</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- VIEW 3: BOARD (Personal Notes & Community Wave Board) -->
-        <section id="view-board" class="view-stack hidden">
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">vorTechS CREW • Expression &amp; Community</div>
-                        <h2 class="card-title" id="boardHeading">C0DA's Board</h2>
-                    </div>
-                    <div class="segmented-bar">
-                        <button type="button" id="subPersonalBtn" class="seg-btn is-active" onclick="switchBoardSub('personal')">My Notes</button>
-                        <button type="button" id="subFeedBtn" class="seg-btn" onclick="switchBoardSub('feed')">Community Wave</button>
-                    </div>
-                </div>
-
-                <!-- Sub-Pane 1: Personal Notes -->
-                <div id="boardPersonalPane">
-                    <div class="field-row">
-                        <input type="text" id="quickNoteInput" class="input-clean" placeholder="Print a reminder or win" onkeydown="if(event.key==='Enter') addCleanNote()">
-                        <select id="quickNoteRecipient" class="select-clean" style="max-width: 120px;">
-                            <option value="@Myself">@Myself</option>
-                            <option value="@Wave">@Wave</option>
-                        </select>
-                        <select id="quickNoteFont" class="select-clean" style="max-width: 155px;" title="Note Font Style" onchange="render()">
-                            <option value="default">Default</option>
-                            <option value="shuffle">Shuffle</option>
-                            <option value="typewriter">Typewriter</option>
-                            <option value="stencil">Stencil</option>
-                            <option value="serif">Serif</option>
-                        </select>
-                        <select id="quickNoteColor" class="select-clean" style="max-width: 120px;">
-                            <option value="#7dd3fc">Sky</option>
-                            <option value="#5eead4">Seafoam</option>
-                            <option value="#fde047">Sun</option>
-                            <option value="#fda4af">Coral</option>
-                        </select>
-                        <button type="button" class="btn btn-primary" onclick="addCleanNote()">Pin Note</button>
-                    </div>
-                    <div class="field-row" style="margin-top: 8px;">
-                        <input type="file" id="quickNotePhoto" accept="image/*" class="input-clean" style="padding: 7px 10px; font-size: 0.8rem;">
-                        <label class="check-pill" for="quickNotePinOnCreate">
-                            <input type="checkbox" id="quickNotePinOnCreate">
-                            <span>📌 Pin on Create</span>
-                        </label>
-                    </div>
-
-                    <div class="collage-toolbar">
-                        <span class="card-sub" style="margin:0;">Drag ⠿ handle or use ◀/▶ to arrange cards in any order for your collage:</span>
-                        <div class="field-row" style="gap: 6px;">
-                            <button type="button" id="pinnedOnlyToggleBtn" class="btn btn-secondary btn-xs" onclick="togglePinnedOnlyFilter()">Pinned Only: Off</button>
-                            <button type="button" id="collageLayoutBadge" class="badge" style="cursor: pointer;" onclick="cycleCollageLayout()" title="Cycle collage layout">Collage 1/7 • Grid</button>
-                            <button type="button" id="toggleCustomCollageBtn" class="btn btn-secondary btn-xs" onclick="toggleCustomCollageBuilder()">+ Add Collage</button>
-                            <button type="button" id="deleteCustomCollageBtn" class="btn btn-danger btn-xs hidden" onclick="deleteCurrentCustomCollage()">Delete Custom</button>
-                        </div>
-                    </div>
-
-                    <div class="collage-caption-bar">
-                        <div class="collage-banner-title">
-                            <span id="collageCaptionDisplay">Grid Collage</span>
-                            <span class="badge" id="collageCaptionLayoutTag">Grid</span>
-                        </div>
-
-                        <div id="customCollageBuilderBox" class="custom-collage-builder hidden">
-                            <div class="eyebrow" style="margin-bottom:0;">Create Custom Collage (Requires Unique Name + Unique Layout)</div>
-                            <div class="field-row">
-                                <input type="text" id="newCollageNameInput" class="input-clean" placeholder="Unique collage name (e.g. Harbor Deck)..." onkeydown="if(event.key==='Enter') addCustomCollage()">
-                                <select id="newCollageArrangementSelect" class="select-clean" style="max-width: 170px;" title="Arrangement">
-                                    <option value="even-grid">Even Grid</option>
-                                    <option value="featured-first">Featured Top Card</option>
-                                    <option value="staggered-columns">Staggered Columns</option>
-                                    <option value="fan-deck">Fan Deck</option>
-                                    <option value="vertical-stack">Vertical Stack</option>
-                                    <option value="horizontal-ribbon">Horizontal Ribbon</option>
-                                </select>
-                                <select id="newCollageColsSelect" class="select-clean" style="max-width: 118px;" title="Columns">
-                                    <option value="1">1 Col</option>
-                                    <option value="2" selected>2 Cols</option>
-                                    <option value="3">3 Cols</option>
-                                    <option value="4">4 Cols</option>
-                                </select>
-                                <select id="newCollageGapSelect" class="select-clean" style="max-width: 122px;" title="Card Spacing">
-                                    <option value="8">Compact Gap</option>
-                                    <option value="14" selected>Normal Gap</option>
-                                    <option value="22">Wide Gap</option>
-                                </select>
-                                <select id="newCollageTiltSelect" class="select-clean" style="max-width: 132px;" title="Card Tilt">
-                                    <option value="none">Flat Cards</option>
-                                    <option value="slight" selected>Slight Tilt</option>
-                                    <option value="dynamic">Dynamic Tilt</option>
-                                </select>
-                                <button type="button" class="btn btn-primary btn-xs" onclick="addCustomCollage()">Save New Collage</button>
-                            </div>
-                        </div>
-
-                        <div class="field-row">
-                            <input type="text" id="collageCaptionInput" class="input-clean" placeholder="Subtitle / note for this collage..." onkeydown="if(event.key==='Enter') saveCollageCaption()">
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="saveCollageCaption()">Save Note</button>
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="resetCollageCaption()">Reset</button>
-                            <button type="button" id="copyCollageSummaryBtn" class="btn btn-primary btn-xs" onclick="copyCollageSummary()">Copy Summary</button>
-                        </div>
-                        <p id="collageSummaryStatus" class="status-line" style="margin-top:0;"></p>
-                    </div>
-
-                    <div id="cleanNotesGrid" class="board-canvas"></div>
-                </div>
-
-                <!-- Sub-Pane 2: Community Wave Board + Wave ID Card + Weekly Top-3 Logo Draw + vorTechS CREW Showcase -->
-                <div id="boardFeedPane" class="hidden">
-                    <!-- Standalone vorTechS CREW Wave ID Card -->
-                    <div class="wave-id-card" aria-label="vorTechS CREW Wave ID Card">
-                        <img id="swimmerIdPhotoImg" class="id-card-photo expandable-photo" alt="vorTechS CREW Wave ID Photo" title="Click to expand Wave ID photo">
-                        <div class="wave-id-meta">
-                            <div class="eyebrow" style="margin-bottom:0;">vorTechS CREW • Official Wave ID Card</div>
-                            <strong style="font-size: 1rem;" id="swimmerIdCardName">C0DA • vorTechS CREW Member Pass</strong>
-                            <span class="card-sub" id="waveIdHandleSub" style="margin-top:0;">@c0da • Holding the Line on vorTechS WAVE</span>
-                            <div class="wave-id-pills">
-                                <span class="badge is-done" id="waveIdDaysBadge">Day 1 on Tide</span>
-                                <span class="badge" id="waveIdStreakBadge">Streak 1d</span>
-                                <span class="badge is-gold" id="waveIdShellsBadge">15 Shells</span>
-                            </div>
-                        </div>
-                        <div class="field-row" style="gap: 6px;">
-                            <label class="btn btn-primary btn-xs" style="cursor: pointer;">
-                                + ID Photo
-                                <input type="file" accept="image/*" class="hidden" onchange="uploadIdCardPhoto(this)">
-                            </label>
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="openProfilePhotoPicker()">Change Profile Pic</button>
-                        </div>
-                    </div>
-
-                    <div class="crew-showcase-grid" style="margin-top: 12px;">
-                        <!-- Card A: vorTechS CREW Logo Slideshow (Uploaded Logos Only) -->
-                        <div id="crewSlideshowCard" class="crew-media-card">
-                            <div class="card-header-row" style="margin-bottom: 0;">
-                                <div>
-                                    <div class="eyebrow" style="margin-bottom: 1px;">vorTechS CREW</div>
-                                    <strong style="font-size: 0.96rem;">Crew Logo Slideshow</strong>
-                                </div>
-                                <span class="badge" id="crewSlideCounter">0 Logos</span>
-                            </div>
-
-                            <div class="crew-stage-box">
-                                <div id="crewSlidePillRow" class="crew-stage-pill-row hidden"></div>
-                                <img id="crewSlideImg" class="crew-logo-img expandable-photo hidden" alt="vorTechS CREW Logo" title="Click to expand logo">
-                                <div id="crewSlideEmptyState">
-                                    <div class="crew-slide-caption" style="margin-top:0;">No Logos Uploaded Yet</div>
-                                    <div class="crew-slide-sub">Tap "+ Add Logo" below to upload your logos.</div>
-                                </div>
-                                <div id="crewSlideTitle" class="crew-slide-caption hidden"></div>
-                                <div id="crewSlideSub" class="crew-slide-sub hidden"></div>
-                                <div id="crewSlideDots" class="crew-dots"></div>
-                            </div>
-
-                            <div class="crew-controls">
-                                <div class="field-row" style="gap: 5px;">
-                                    <button type="button" class="btn btn-secondary btn-xs" onclick="stepCrewSlide(-1)">◀ Prev</button>
-                                    <button type="button" id="crewSlideAutoBtn" class="btn btn-secondary btn-xs" onclick="toggleCrewSlideAuto()">Pause</button>
-                                    <button type="button" class="btn btn-secondary btn-xs" onclick="stepCrewSlide(1)">Next ▶</button>
-                                </div>
-                                <div class="field-row" style="gap: 5px;">
-                                    <select id="dailyLogoCycleSelect" class="select-clean" style="padding: 5px 8px; font-size: 0.74rem; max-width: 118px;" title="Rolling Daily Logo Cycle Size" onchange="updateDailyLogoCycleLimit(this.value)">
-                                        <option value="7">Cycle: 7</option>
-                                        <option value="14" selected>Cycle: 14</option>
-                                        <option value="21">Cycle: 21</option>
-                                        <option value="30">Cycle: 30</option>
-                                    </select>
-                                    <button type="button" class="btn btn-secondary btn-xs" onclick="clearCustomCrewLogos()">Clear Logos</button>
-                                    <label class="btn btn-primary btn-xs" style="cursor: pointer;">
-                                        + Add Logo
-                                        <input type="file" accept="image/*" class="hidden" onchange="uploadCrewLogo(this)">
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Card B: vorTechS CREW Video Snippets (Auto-Cycle + Pace + IndexedDB Persistent) -->
-                        <div class="crew-media-card">
-                            <div class="card-header-row" style="margin-bottom: 0;">
-                                <div>
-                                    <div class="eyebrow" style="margin-bottom: 1px;">vorTechS CREW • Auto-Cycle Vault</div>
-                                    <strong style="font-size: 0.96rem;">Crew Video Snippets</strong>
-                                </div>
-                                <span class="badge" id="crewReelBadge">Clip 1 / 3</span>
-                            </div>
-
-                            <div class="crew-stage-box" style="padding: 0;">
-                                <canvas id="crewReelCanvas" class="crew-video-canvas" width="420" height="220"></canvas>
-                                <video id="crewCustomVideo" class="crew-video-el hidden" controls playsinline onended="handleCustomVideoEnded()"></video>
-                                <div class="crew-reel-overlay">
-                                    <span id="crewReelTitle">REEL 01 • Dawn Break Lineup</span>
-                                    <span id="crewReelTime">AUTO-CYCLE • 1x</span>
-                                </div>
-                            </div>
-
-                            <div class="crew-controls">
-                                <div class="field-row" style="gap: 5px;">
-                                    <button type="button" class="btn btn-secondary btn-xs" onclick="switchCrewReel(-1)">◀ Clip</button>
-                                    <button type="button" id="crewReelPlayBtn" class="btn btn-secondary btn-xs" onclick="toggleCrewReelPlay()">Pause</button>
-                                    <button type="button" class="btn btn-secondary btn-xs" onclick="switchCrewReel(1)">Clip ▶</button>
-                                    <select id="crewReelPaceSelect" class="select-clean" style="padding: 5px 7px; font-size: 0.73rem; max-width: 102px;" title="Auto-Cycle Pace for Built-In Reels" onchange="updateReelCyclePace(this.value)">
-                                        <option value="0.5">Pace: 0.5x</option>
-                                        <option value="1" selected>Pace: 1x</option>
-                                        <option value="2">Pace: 2x</option>
-                                    </select>
-                                </div>
-                                <div class="field-row" style="gap: 5px;">
-                                    <button type="button" id="deleteCrewVideoBtn" class="btn btn-secondary btn-xs hidden" onclick="deleteCurrentCrewVideo()">Delete Clip</button>
-                                    <label class="btn btn-primary btn-xs" style="cursor: pointer;">
-                                        + Video Clip
-                                        <input type="file" accept="video/*" class="hidden" onchange="uploadCrewVideo(this)">
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Weekly Top-3 CREW Logo Draw (First-to-Tie Wins) -->
-                    <div class="weekly-draw-box">
-                        <div class="card-header-row" style="margin-bottom: 0;">
-                            <div>
-                                <div class="eyebrow" style="margin-bottom: 1px; color: var(--accent-amber);">Weekly CREW Logo Draw</div>
-                                <strong style="font-size: 0.95rem;">Top 3 Scores • Sunday Spotlight Winner Lock</strong>
-                            </div>
-                            <span class="badge is-gold" id="weeklyWinnerBadge">Pool Ready</span>
-                        </div>
-                        <p class="card-sub" style="margin-top:0;">
-                            All users—both people in recovery and supporters—are <strong>vorTechS CREW</strong> members. One winner is drawn from the Top 3 weekly scores (earliest timestamp wins any tie) to submit a custom <strong>vorTechS</strong> logo that stays pinned on screen for <strong>all of Sunday</strong> to kick off the week.
-                        </p>
-                        <div id="top3LadderGrid" class="top3-ladder"></div>
-                        <div class="field-row">
-                            <button type="button" class="btn btn-primary btn-xs" onclick="runWeeklyLogoDraw()">Draw Weekly Winner</button>
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="boostMyCrewScore()">+1 Weekly CREW Point</button>
-                            <button type="button" id="sundayPreviewToggleBtn" class="btn btn-secondary btn-xs" onclick="toggleSundayPreview()">Preview Sunday Lock</button>
-                            <label class="btn btn-secondary btn-xs" style="cursor: pointer;">
-                                Submit Winning Logo
-                                <input type="file" accept="image/*" class="hidden" onchange="submitWinnerCrewLogo(this)">
-                            </label>
-                        </div>
-                        <p id="weeklyDrawStatus" class="status-line" style="margin-top:0;"></p>
-                    </div>
-
-                    <!-- Search vorTechS CREW Members -->
-                    <div class="swimmer-search-box">
-                        <div class="card-header-row" style="margin-bottom: 0;">
-                            <div>
-                                <div class="eyebrow" style="margin-bottom: 1px;">vorTechS CREW Directory</div>
-                                <strong style="font-size: 0.94rem;">Search CREW Members &amp; Wave Posts</strong>
-                            </div>
-                            <span class="badge" id="swimmerMatchCount">Showing all</span>
-                        </div>
-                        <div class="field-row">
-                            <input type="search" id="swimmerSearchInput" class="input-clean" placeholder="Search CREW member name, @handle, or #tag..." oninput="renderSwimmerSearch()">
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="clearSwimmerSearch()">Clear Search</button>
-                        </div>
-                        <div id="swimmerDirectoryChips" class="swimmer-chip-row"></div>
-                    </div>
-
-                    <div class="field-row" style="margin-top: 12px;">
-                        <select id="feedTagSelect" class="select-clean" style="max-width: 145px;">
-                            <option value="#CheckIn">#CheckIn</option>
-                            <option value="#Milestone">#Milestone</option>
-                            <option value="#UrgePassed">#UrgePassed</option>
-                            <option value="#CrewShoutout">#CrewShoutout</option>
-                        </select>
-                        <select id="feedColorSelect" class="select-clean" style="max-width: 130px;" title="Wave Post Color">
-                            <option value="#c4b5fd">Lavender</option>
-                            <option value="#fdba74">Tangerine</option>
-                            <option value="#bef264">Lime</option>
-                            <option value="#f9a8d4">Rose</option>
-                        </select>
-                        <input type="text" id="feedPostInput" class="input-clean" placeholder="Drop a check-in or encouragement for the vorTechS CREW..." onkeydown="if(event.key==='Enter') publishWavePost()">
-                        <button type="button" class="btn btn-primary" onclick="publishWavePost()">Post to Wave</button>
-                    </div>
-                    <div id="waveFeedList" class="feed-list"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- VIEW 4: HARBOR (Reef, Locker, Bored Breakers & Settings) -->
-        <section id="view-harbor" class="view-stack hidden">
-            <div class="card">
-                <div class="card-header-row">
-                    <div>
-                        <div class="eyebrow">Harbor Hub</div>
-                        <h2 class="card-title">Reef, Locker &amp; Bored Breakers</h2>
-                        <p class="card-sub">Spend streak Shells in the Locker; Bored Breakers give 0 Shells and exist purely for distraction.</p>
-                    </div>
-                    <div class="harbor-corner-stats" aria-label="Shells and Extra Lives">
-                        <span class="badge is-done" id="harborShellsBadge">🐚 Shells: 15</span>
-                        <span class="badge is-coral" id="harborLivesBadge">❤️ Extra Lives: 3/3</span>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 12px;">
-                    <div class="segmented-bar">
-                        <button type="button" id="harborReefBtn" class="seg-btn is-active" onclick="switchHarborTab('reef')">Reef &amp; Locker</button>
-                        <button type="button" id="harborGamesBtn" class="seg-btn" onclick="switchHarborTab('games')">Bored Breakers</button>
-                        <button type="button" id="harborSettingsBtn" class="seg-btn" onclick="switchHarborTab('settings')">Settings &amp; Lock</button>
-                    </div>
-                </div>
-
-                <!-- Harbor Tab 1: Reef & Locker -->
-                <div id="harborReefPane">
-                    <div class="card-header-row" style="margin-bottom: 8px;">
-                        <span class="card-sub" style="margin:0;">Equipped reef &amp; avatar items appear here:</span>
-                        <span class="badge" id="reefZoneBadge">Sunlight Zone</span>
-                    </div>
-                    <div class="reef-box" id="reefPreviewBox"></div>
-                    <div id="lockerGrid" class="locker-grid"></div>
-                </div>
-
-                <!-- Harbor Tab 2: Bored Breakers (Pure Distraction — 0 Shells) -->
-                <div id="harborGamesPane" class="hidden">
-                    <div class="field-row" style="margin-bottom: 10px;">
-                        <button type="button" id="gameBubblesBtn" class="btn btn-primary" onclick="selectGame('bubbles')">Tide Reflex</button>
-                        <button type="button" id="gameClick5Btn" class="btn btn-secondary" onclick="selectGame('click5')">5s Click Speed</button>
-                        <button type="button" id="gameMemoryBtn" class="btn btn-secondary" onclick="selectGame('memory')">Wave Memory</button>
-                        <button type="button" id="gameOracleBtn" class="btn btn-secondary" onclick="selectGame('oracle')">Tide Oracle</button>
-                        <button type="button" id="gameGuessBtn" class="btn btn-secondary" onclick="selectGame('guess10')">Guess 1–10</button>
-                    </div>
-
-                    <!-- Game A: Tide Reflex (Ends if a bubble reaches the top) -->
-                    <div id="gamePanelBubbles" class="game-stage">
-                        <div class="card-header-row" style="margin-bottom: 6px;">
-                            <div>
-                                <strong>Tide Reflex</strong>
-                                <div class="card-sub">Pop bubbles before one hits the top line—if a bubble reaches the top, the game ends (0 Shells).</div>
-                            </div>
-                            <span class="badge" id="bubbleScoreBadge">Score: 0</span>
-                        </div>
-                        <div class="field-row">
-                            <button type="button" id="bubbleToggleBtn" class="btn btn-primary" onclick="toggleBubbleGame()">Start Round</button>
-                        </div>
-                        <div id="bubbleArena" class="bubble-arena"></div>
-                        <p id="bubbleStatusText" class="status-line">Top line = game over. Start a round to play.</p>
-                    </div>
-
-                    <!-- Game B: 5-Second Mouse Click Speed Game -->
-                    <div id="gamePanelClick5" class="game-stage hidden">
-                        <div class="card-header-row" style="margin-bottom: 6px;">
-                            <div>
-                                <strong>5s Click Speed</strong>
-                                <div class="card-sub">Click as fast as you can in 5.0 seconds to count total clicks for pure distraction (0 Shells).</div>
-                            </div>
-                            <span class="badge" id="click5TimeBadge">Time: 5.0s</span>
-                        </div>
-                        <div class="field-row">
-                            <button type="button" id="click5StartBtn" class="btn btn-primary" onclick="startClick5Game()">Start 5s Sprint</button>
-                            <span class="badge" id="click5CountBadge">Clicks: 0</span>
-                        </div>
-                        <button type="button" id="click5PadBtn" class="click-pad-btn" disabled onclick="registerClick5Hit()">
-                            CLICK FAST (5.0s)
-                        </button>
-                        <p id="click5ResultText" class="status-line">Press "Start 5s Sprint" then hammer the pad for 5 seconds.</p>
-                    </div>
-
-                    <!-- Game C: Wave Memory (6 Pairs = 12 Cards) -->
-                    <div id="gamePanelMemory" class="game-stage hidden">
-                        <div class="card-header-row" style="margin-bottom: 6px;">
-                            <div>
-                                <strong>Wave Memory</strong>
-                                <div class="card-sub">Match all 6 ocean pairs (12 cards) to occupy your mind (0 Shells).</div>
-                            </div>
-                            <span class="badge" id="memStatusBadge">Pairs: 0 / 6</span>
-                        </div>
-                        <button type="button" class="btn btn-secondary" onclick="initMemoryGame()">Shuffle Board</button>
-                        <div id="memoryGrid" class="memory-grid"></div>
-                    </div>
-
-                    <!-- Game D: Tide Oracle (Yes / No) -->
-                    <div id="gamePanelOracle" class="game-stage hidden">
-                        <div class="card-header-row" style="margin-bottom: 6px;">
-                            <div>
-                                <strong>Tide Oracle (Yes / No)</strong>
-                                <div class="card-sub">Strictly for fun—never use a coin-flip oracle for sobriety choices (0 Shells).</div>
-                            </div>
-                            <span class="badge">Fun Only</span>
-                        </div>
-                        <div class="field-row">
-                            <input type="text" id="oracleQuestionInput" class="input-clean" placeholder="Ask a light yes/no question (e.g. Should I go for a walk?)..." onkeydown="if(event.key==='Enter') askTideOracle()">
-                            <button type="button" class="btn btn-primary" onclick="askTideOracle()">Consult Tide</button>
-                        </div>
-                        <div id="oracleAnswerBox" class="anchor-quote" style="margin-top: 10px; margin-bottom: 0;">Ask any light question above and tap Consult Tide.</div>
-                    </div>
-
-                    <!-- Game E: Guess the Number (1–10) -->
-                    <div id="gamePanelGuess10" class="game-stage hidden">
-                        <div class="card-header-row" style="margin-bottom: 6px;">
-                            <div>
-                                <strong>Guess the Number (1–10)</strong>
-                                <div class="card-sub">Find the hidden tide number between 1 and 10 (0 Shells).</div>
-                            </div>
-                            <span class="badge" id="guessTriesBadge">Tries: 0</span>
-                        </div>
-                        <div id="guessFeedbackBox" class="anchor-quote" style="margin-bottom: 8px;">Pick a number from 1 to 10 below.</div>
-                        <div id="guessPadGrid" class="num-pad-grid"></div>
-                        <div class="field-row" style="margin-top: 10px;">
-                            <button type="button" class="btn btn-secondary" onclick="initGuess10Game()">New Number</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Harbor Tab 3: Settings & Screen Lock -->
-                <div id="harborSettingsPane" class="hidden">
-                    <div class="settings-grid">
-                        <label class="setting-item">
-                            Display Name
-                            <input type="text" id="settingsNameInput" class="input-clean" value="C0DA" onchange="updateProfileName(this.value)">
-                        </label>
-                        <div class="setting-item">
-                            <span>Profile / Avatar Photo</span>
-                            <div class="profile-pic-row">
-                                <img id="settingsProfileThumb" class="profile-thumb-preview profile-photo" alt="Profile Pic Preview" title="Click to expand profile pic">
-                                <input type="file" id="profilePhotoInput" accept="image/*" class="input-clean" style="padding: 6px 8px; font-size: 0.78rem;" onchange="uploadProfilePhoto(this)">
-                            </div>
-                        </div>
-                        <div class="setting-item">
-                            <span>Top Bar Color</span>
-                            <button type="button" id="topColorBtn" class="color-rect-btn" style="background:#07284a;" onclick="openColorWheelPopover('ceiling')" title="Open full-palette color wheel">
-                                <span id="topColorHexLabel">#07284A</span>
-                                <span>🎨 Wheel</span>
-                            </button>
-                        </div>
-                        <div class="setting-item">
-                            <span>Board Color</span>
-                            <button type="button" id="boardColorBtn" class="color-rect-btn" style="background:#062547;" onclick="openColorWheelPopover('board')" title="Open full-palette color wheel">
-                                <span id="boardColorHexLabel">#062547</span>
-                                <span>🎨 Wheel</span>
-                            </button>
-                        </div>
-                        <div class="setting-item">
-                            <span>Reef Color</span>
-                            <button type="button" id="reefColorBtn" class="color-rect-btn" style="background:#062b52;" onclick="openColorWheelPopover('reef')" title="Open full-palette color wheel">
-                                <span id="reefColorHexLabel">#062B52</span>
-                                <span>🎨 Wheel</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Interactive Full-Palette Color Wheel Popover -->
-                    <div id="colorWheelPopover" class="color-wheel-popover hidden" role="dialog" aria-label="Full Palette Color Wheel">
-                        <div class="card-header-row" style="margin-bottom:0;">
-                            <div>
-                                <div class="eyebrow" style="margin-bottom:1px;">Full-Palette Color Wheel</div>
-                                <strong id="colorWheelTargetTitle" style="font-size:0.94rem;">Customize Top Bar Color</strong>
-                            </div>
-                            <button type="button" class="btn btn-primary btn-xs" onclick="closeColorWheelPopover()">Done</button>
-                        </div>
-
-                        <div class="color-wheel-layout">
-                            <div id="colorWheelWrap" class="color-wheel-wrap" title="Drag or click anywhere on the color wheel">
-                                <canvas id="colorWheelCanvas" class="color-wheel-canvas" width="184" height="184"></canvas>
-                                <div id="colorWheelCursor" class="color-wheel-cursor"></div>
-                            </div>
-
-                            <div class="color-wheel-side">
-                                <div id="colorWheelPreviewStrip" class="color-preview-strip" style="background:#07284a;">
-                                    <span>Selected Color</span>
-                                    <span id="colorWheelPreviewHex">#07284A</span>
-                                </div>
-
-                                <label class="setting-item" style="gap:4px;">
-                                    <span>Brightness (<span id="colorWheelValPct">29%</span>)</span>
-                                    <input type="range" id="colorWheelBrightnessSlider" class="color-val-slider" min="5" max="100" value="29" oninput="handleColorWheelBrightness(this.value)">
-                                </label>
-
-                                <div class="field-row" style="gap:6px;">
-                                    <input type="text" id="colorWheelHexInput" class="input-clean" maxlength="7" value="#07284a" placeholder="#000000" style="padding:7px 10px; font-family:monospace;" oninput="handleColorWheelHexInput(this.value)">
-                                    <button type="button" class="btn btn-secondary btn-xs" onclick="resetActiveColorSlot()">Reset Default</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <details class="clean-drawer" open>
-                        <summary>
-                            <span>Local Passcode Lock</span>
-                            <span id="lockStatusLabel">Off</span>
-                        </summary>
-                        <div class="drawer-body">
-                            <div class="field-row">
-                                <input type="password" id="newPinInput" class="input-clean" placeholder="Set or update passcode...">
-                                <button type="button" class="btn btn-secondary" onclick="savePinCode()">Save PIN</button>
-                                <button type="button" class="btn btn-primary" onclick="lockNow()">Lock Now</button>
-                            </div>
-                        </div>
-                    </details>
-
-                    <details class="clean-drawer" open>
-                        <summary>
-                            <span>JSON Backup &amp; Restore</span>
-                            <span>Local File</span>
-                        </summary>
-                        <div class="drawer-body">
-                            <div class="field-row">
-                                <button type="button" class="btn btn-primary" onclick="exportBackupJson()">Export JSON Backup</button>
-                                <label class="btn btn-secondary" style="cursor: pointer;">
-                                    Import JSON Backup
-                                    <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" onchange="importBackupJson(this)">
-                                </label>
-                            </div>
-                            <p id="backupStatusText" class="status-line" style="margin-top:0;">Saves streak, notes, reef items, custom collages, and community wave posts as JSON (video clips stay in IndexedDB).</p>
-                        </div>
-                    </details>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- ================= MOBILE BOTTOM THUMB BAR ================= -->
-    <nav class="mobile-nav" aria-label="Mobile Navigation">
-        <button type="button" class="mobile-nav-btn is-active" data-tab="today" onclick="switchView('today')">
-            <span>🌊</span><span>Today</span>
-        </button>
-        <button type="button" class="mobile-nav-btn" data-tab="steady" onclick="switchView('steady')">
-            <span>⚓</span><span>Steady</span>
-        </button>
-        <button type="button" class="mobile-nav-btn" data-tab="board" onclick="switchView('board')">
-            <span>📌</span><span>Board</span>
-        </button>
-        <button type="button" class="mobile-nav-btn" data-tab="harbor" onclick="switchView('harbor')">
-            <span>🐚</span><span>Harbor</span>
-        </button>
-    </nav>
-
-    <script src="app.js"></script>
+  <!-- ================= MOBILE BOTTOM THUMB BAR ================= -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button type="button" class="mobile-nav-btn is-active" data-tab="today" onclick="switchView('today')">
+      <span>🌊</span><span>Today</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="steady" onclick="switchView('steady')">
+      <span>⚓</span><span>Steady</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="board" onclick="switchView('board')">
+      <span>📌</span><span>Board</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="harbor" onclick="switchView('harbor')">
+      <span>🐚</span><span>Harbor</span>
+    </button>
+  </nav>
+  <script src="app.js"></script>
 </body>
+
 </html>
